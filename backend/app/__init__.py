@@ -1,1 +1,1 @@
-"""BreatheWise backend package."""
+"""Airvana backend package."""

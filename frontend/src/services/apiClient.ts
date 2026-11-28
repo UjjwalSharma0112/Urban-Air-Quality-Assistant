@@ -1,4 +1,13 @@
-import { getPublicApiUrl } from "@/lib/env";
+function normalizeDetail(value: unknown, status: number): string {
+  const fallback = "Something went wrong. Please try again.";
+  if (status === 0 || status >= 500) return fallback;
+  if (typeof value !== "string") return fallback;
+  const detail = value.trim();
+  if (!detail || detail === "[object Object]" || detail.length > 300) {
+    return fallback;
+  }
+  return detail;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -12,31 +21,31 @@ export class ApiError extends Error {
   }
 }
 
-interface RequestOptions extends RequestInit {
-  token?: string | null;
-}
-
 export async function apiRequest<T>(
   path: string,
-  options: RequestOptions = {}
+  options: RequestInit = {}
 ): Promise<T> {
-  const { token, headers, ...rest } = options;
-  const baseUrl = getPublicApiUrl();
+  const { headers, ...rest } = options;
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
 
   const requestHeaders = new Headers(headers);
   if (!requestHeaders.has("Content-Type") && rest.body) {
     requestHeaders.set("Content-Type", "application/json");
   }
-  if (token) {
-    requestHeaders.set("Authorization", `Bearer ${token}`);
-  }
 
-  const response = await fetch(`${baseUrl}${normalizedPath}`, {
-    ...rest,
-    headers: requestHeaders,
-    credentials: "include",
-  });
+  let response: Response;
+  try {
+    response = await fetch(normalizedPath, {
+      ...rest,
+      headers: requestHeaders,
+      credentials: "include",
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      "Cannot reach the Airvana service. Check your connection and try again."
+    );
+  }
 
   const contentType = response.headers.get("content-type") || "";
   const isJson = contentType.includes("application/json");
@@ -46,7 +55,7 @@ export async function apiRequest<T>(
     const detail =
       (data && (data.detail || data.message)) ||
       "Something went wrong. Please try again.";
-    throw new ApiError(response.status, String(detail));
+    throw new ApiError(response.status, normalizeDetail(detail, response.status));
   }
 
   return data as T;

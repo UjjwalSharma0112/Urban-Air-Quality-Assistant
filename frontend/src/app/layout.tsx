@@ -4,7 +4,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BreatheWise — Personal & Family Air-Quality Assistant",
+  title: "Airvana — Personal & Family Air-Quality Assistant",
   description:
     "Personalized daily air-quality guidance built around your household, rooms, appliances, and outdoor conditions.",
 };

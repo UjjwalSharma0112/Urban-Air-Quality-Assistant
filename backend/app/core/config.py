@@ -8,14 +8,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 def _default_database_url() -> str:
     if os.getenv("VERCEL") == "1":
-        return "sqlite:////tmp/breathewise.db"
-    return "sqlite:///./data/breathewise.db"
+        return "sqlite:////tmp/airvana.db"
+    return "sqlite:///./data/airvana.db"
 
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables and .env."""
 
-    APP_NAME: str = "BreatheWise API"
+    APP_NAME: str = "Airvana API"
     APP_ENV: str = "development"
     DEBUG: bool = False
 
@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     COOKIE_SAMESITE: str = "lax"
 
     GOOGLE_CLIENT_ID: str = ""
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     model_config = SettingsConfigDict(
@@ -42,7 +44,7 @@ class Settings(BaseSettings):
     def resolved_database_url(self) -> str:
         url = self.DATABASE_URL
         if os.getenv("VERCEL") == "1" and url.startswith("sqlite:///./"):
-            return "sqlite:////tmp/breathewise.db"
+            return "sqlite:////tmp/airvana.db"
         if url.startswith("postgres://"):
             return url.replace("postgres://", "postgresql://", 1)
         return url

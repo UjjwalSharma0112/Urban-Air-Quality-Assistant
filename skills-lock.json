@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "skills": {
+    "Animated Landing Page": {
+      "source": "anurag-panda-dev/opencode-skills",
+      "commit": "6e4a569c9ef24b47666edc88b6e0643b239a33eb",
+      "sourceType": "github",
+      "skillPath": "animated-landing-page/SKILL.md",
+      "computedHash": "5fe64b21a572a3b5e35b52d35a9b85f8018b7bb9cf2f413de60dfd5b9261ef9b"
+    },
+    "stageshow": {
+      "source": "benjitaylor/skills",
+      "commit": "299140fafd08df55a9c234e610c3f64af3f45531",
+      "sourceType": "github",
+      "skillPath": "stageshow/SKILL.md",
+      "computedHash": "faaf72b41c206b98da5788093eb07fcdceb80dee90b5dc6dd921048196279474"
+    },
+    "ui-component-sourcing": {
+      "source": "unfoldingdimensions/ui-design-sourcing-skill",
+      "commit": "e1b7df8ec7cefc554a9324954346cc3849ba572a",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "3dfca7b940dfaa033190f8ffb5d1f3e20f570dbba5b8b39dde596d3564ed9f06"
+    }
+  }
+}

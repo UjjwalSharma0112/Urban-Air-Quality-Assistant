@@ -1,8 +1,8 @@
-# BreatheWise — Feature List, Data Storage & Daily Intelligence Design
+# Airvana — Feature List, Data Storage & Daily Intelligence Design
 
 ## 1. Product concept
 
-**BreatheWise** is a personal and family air-quality assistant. It combines:
+**Airvana** is a personal and family air-quality assistant. It combines:
 
 1. A household profile saved during onboarding.
 2. Live outdoor air-quality and weather data.

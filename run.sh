@@ -9,6 +9,8 @@ BACKEND_PID=""
 FRONTEND_PID=""
 BACKEND_WINPID=""
 FRONTEND_WINPID=""
+BACKEND_JOB_NAME=""
+FRONTEND_JOB_NAME=""
 CLEANED_UP=0
 
 is_windows_shell() {
@@ -25,7 +27,7 @@ run_windows_job() {
   # so the kernel kills all descendants (uvicorn reloader/workers, npm/cmd/next/node)
   # if this wrapper exits or is killed, even if intermediate parents exit on Ctrl+C.
   exec "$PYTHON_BIN" -c '
-import ctypes, ctypes.wintypes as w, shutil, subprocess, sys
+import ctypes, ctypes.wintypes as w, os, shutil, subprocess, sys
 
 workdir = sys.argv[1]
 cmd = sys.argv[2:]
@@ -51,7 +53,7 @@ class JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
         ("LimitFlags", w.DWORD),
         ("MinimumWorkingSetSize", ctypes.c_size_t),
         ("MaximumWorkingSetSize", ctypes.c_size_t),
-        ("ActiveProcessLimit", w.DWORD),
+        ("ActiveProcessLimit", ctypes.c_uint32),
         ("Affinity", ctypes.c_size_t),
         ("PriorityClass", w.DWORD),
         ("SchedulingClass", w.DWORD),
@@ -68,11 +70,17 @@ class JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
     ]
 
 k32.CreateJobObjectW.restype = w.HANDLE
+k32.CreateJobObjectW.argtypes = [w.LPVOID, w.LPCWSTR]
+k32.OpenJobObjectW.restype = w.HANDLE
+k32.OpenJobObjectW.argtypes = [w.DWORD, w.BOOL, w.LPCWSTR]
 k32.GetCurrentProcess.restype = w.HANDLE
 k32.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD]
 k32.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
 
-job = k32.CreateJobObjectW(None, None)
+job_name = os.environ.get("AIRVANA_JOB_NAME") or ("AirvanaJob-%d" % os.getpid())
+job = k32.CreateJobObjectW(None, job_name)
+if not job and ctypes.get_last_error() == 183:
+    job = k32.OpenJobObjectW(0x001F001F, False, job_name)
 if job:
     info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
     info.BasicLimitInformation.LimitFlags = 0x2000
@@ -92,6 +100,79 @@ read_winpid() {
   if [[ -n "$pid" && -r "/proc/$pid/winpid" ]]; then
     cat "/proc/$pid/winpid" 2>/dev/null || true
   fi
+}
+
+terminate_windows_job() {
+  local job_name="$1"
+  [[ -n "$job_name" && -n "${PYTHON_BIN:-}" ]] || return 0
+  "$PYTHON_BIN" -c '
+import ctypes, ctypes.wintypes as w, sys
+
+name = sys.argv[1]
+k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+k32.OpenJobObjectW.restype = w.HANDLE
+k32.OpenJobObjectW.argtypes = [w.DWORD, w.BOOL, w.LPCWSTR]
+k32.TerminateJobObject.argtypes = [w.HANDLE, w.UINT]
+k32.CloseHandle.argtypes = [w.HANDLE]
+
+job = k32.OpenJobObjectW(0x0008, False, name)
+if job:
+    k32.TerminateJobObject(job, 0)
+    k32.CloseHandle(job)
+' "$job_name" >/dev/null 2>&1 || true
+}
+
+graceful_windows_stop() {
+  local pid="$1"
+  local winpid="$2"
+  local job_name="$3"
+  local current_winpid=""
+  if [[ -n "$pid" ]]; then
+    current_winpid="$(read_winpid "$pid")"
+    if [[ -n "$current_winpid" ]]; then
+      winpid="$current_winpid"
+    fi
+  fi
+  if [[ "$winpid" =~ ^[0-9]+$ ]]; then
+    MSYS_NO_PATHCONV=1 taskkill /T /PID "$winpid" >/dev/null 2>&1 || true
+  fi
+  local i=0
+  while (( i < 20 )); do
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+      sleep 0.1 2>/dev/null || sleep 1
+      i=$((i + 1))
+    else
+      break
+    fi
+  done
+  terminate_windows_job "$job_name"
+  stop_windows_tree "$pid" "$winpid"
+}
+
+kill_project_service_processes() {
+  if ! command -v powershell.exe >/dev/null 2>&1; then
+    return 0
+  fi
+
+  local root_windows
+  root_windows="$(cygpath -w "$ROOT_DIR" 2>/dev/null || printf '%s' "$ROOT_DIR")"
+  AIRVANA_ROOT="$root_windows" powershell.exe -NoProfile -NonInteractive -Command '
+$root = $env:AIRVANA_ROOT
+$frontendRoot = "$root\frontend"
+$backendRoot = "$root\backend"
+$procs = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue
+foreach ($p in $procs) {
+  $c = [string]$p.CommandLine
+  if ([string]::IsNullOrEmpty($c)) { continue }
+  $isNode = [string]$p.Name -eq "node.exe"
+  $isPython = [string]$p.Name -eq "python.exe"
+  $frontend = $isNode -and $c.Contains($frontendRoot) -and ($c.Contains("next\dist\bin\next") -or $c.Contains("next\dist\server\lib\start-server.js"))
+  $backend = $isPython -and $c.Contains($backendRoot) -and ($c.Contains("multiprocessing.spawn") -or $c.Contains("uvicorn app.main:app"))
+  if ($frontend -or $backend) {
+    Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue
+  }
+}
+' >/dev/null 2>&1 || true
 }
 
 collect_posix_descendants() {
@@ -152,12 +233,15 @@ stop_posix_tree() {
   local pgid=""
   pgid="$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d '[:space:]' || true)"
 
+  # Attempt graceful termination of the process group if applicable
   if [[ -n "$pgid" && "$pgid" == "$pid" && "$pid" != "$$" ]]; then
     kill -TERM -- -"$pid" 2>/dev/null || true
   fi
+  # Terminate the main process
   if kill -0 "$pid" 2>/dev/null; then
     kill -TERM "$pid" 2>/dev/null || true
   fi
+  # Terminate any descendant processes
   if [[ -n "$descendants" ]]; then
     local child
     for child in $descendants; do
@@ -203,13 +287,14 @@ stop_posix_tree() {
 stop_service() {
   local pid="$1"
   local winpid="$2"
+  local job_name="${3:-}"
 
   if [[ -z "$pid" && -z "$winpid" ]]; then
     return 0
   fi
 
   if is_windows_shell; then
-    stop_windows_tree "$pid" "$winpid"
+    graceful_windows_stop "$pid" "$winpid" "$job_name"
   else
     stop_posix_tree "$pid"
   fi
@@ -227,9 +312,10 @@ cleanup() {
 
   if [[ -n "$FRONTEND_PID" || -n "$BACKEND_PID" ]]; then
     echo ""
-    echo "Stopping BreatheWise services..."
-    stop_service "$FRONTEND_PID" "$FRONTEND_WINPID"
-    stop_service "$BACKEND_PID" "$BACKEND_WINPID"
+    echo "Stopping Airvana services..."
+    stop_service "$FRONTEND_PID" "$FRONTEND_WINPID" "$FRONTEND_JOB_NAME"
+    stop_service "$BACKEND_PID" "$BACKEND_WINPID" "$BACKEND_JOB_NAME"
+    kill_project_service_processes
     wait 2>/dev/null || true
     echo "Stopped."
   fi
@@ -282,12 +368,18 @@ if [[ ! -f "$FRONTEND_DIR/.env.local" && -f "$FRONTEND_DIR/.env.example" ]]; the
   echo "Created frontend/.env.local from frontend/.env.example"
 fi
 
+echo "Seeding demo user data..."
+(cd "$BACKEND_DIR" && "$PYTHON_BIN" -m app.seed)
+
 set -m 2>/dev/null || true
+BACKEND_JOB_NAME="airvana-backend-$$-$RANDOM"
 echo "Starting FastAPI backend on http://localhost:8000 ..."
 if is_windows_shell; then
+  export AIRVANA_JOB_NAME="$BACKEND_JOB_NAME"
   (
     run_windows_job "$BACKEND_DIR" "$PYTHON_BIN" -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
   ) </dev/null &
+  unset AIRVANA_JOB_NAME
 else
   (
     cd "$BACKEND_DIR"
@@ -297,11 +389,14 @@ fi
 BACKEND_PID=$!
 BACKEND_WINPID="$(read_winpid "$BACKEND_PID")"
 
+FRONTEND_JOB_NAME="airvana-frontend-$$-$RANDOM"
 echo "Starting Next.js frontend on http://localhost:3000 ..."
 if is_windows_shell; then
+  export AIRVANA_JOB_NAME="$FRONTEND_JOB_NAME"
   (
     run_windows_job "$FRONTEND_DIR" npm run dev
   ) </dev/null &
+  unset AIRVANA_JOB_NAME
 else
   (
     cd "$FRONTEND_DIR"
@@ -312,16 +407,32 @@ FRONTEND_PID=$!
 FRONTEND_WINPID="$(read_winpid "$FRONTEND_PID")"
 set +m 2>/dev/null || true
 
-echo "BreatheWise is running:"
+echo "Airvana is running:"
 echo "  Frontend: http://localhost:3000"
 echo "  Backend:  http://localhost:8000"
 echo "  API Docs: http://localhost:8000/docs"
-echo "Press Ctrl+C to stop both servers."
+echo "Press q + Enter or Ctrl+C to stop both servers gracefully."
 
 EXIT_STATUS=0
-if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 3) )); then
-  wait -n || EXIT_STATUS=$?
-else
-  wait "$BACKEND_PID" "$FRONTEND_PID" || EXIT_STATUS=$?
-fi
+while true; do
+  key=""
+  if read -r -n 1 -t 1 key 2>/dev/null; then
+    case "$key" in
+      q|Q)
+        break
+        ;;
+    esac
+  else
+    sleep 1
+  fi
+
+  if ! kill -0 "$BACKEND_PID" 2>/dev/null; then
+    wait "$BACKEND_PID" || EXIT_STATUS=$?
+    break
+  fi
+  if ! kill -0 "$FRONTEND_PID" 2>/dev/null; then
+    wait "$FRONTEND_PID" || EXIT_STATUS=$?
+    break
+  fi
+done
 exit "$EXIT_STATUS"

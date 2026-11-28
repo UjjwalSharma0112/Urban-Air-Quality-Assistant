@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const SESSION_COOKIE = "bw_session";
-const PROTECTED_PREFIXES = ["/dashboard"];
+const SESSION_COOKIE = "bw_access_token";
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/plan",
+  "/household",
+  "/maintenance",
+  "/masks",
+];
 const AUTH_PAGES = ["/login", "/signup"];
 
 function hasUnexpiredJwt(token: string | undefined): boolean {
@@ -53,5 +59,13 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/login", "/signup"],
+  matcher: [
+    "/dashboard/:path*",
+    "/plan/:path*",
+    "/household/:path*",
+    "/maintenance/:path*",
+    "/masks/:path*",
+    "/login",
+    "/signup",
+  ],
 };

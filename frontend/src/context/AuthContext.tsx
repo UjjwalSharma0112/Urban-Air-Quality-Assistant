@@ -15,7 +15,6 @@ import type { LoginPayload, SignupPayload, User } from "@/types/auth";
 
 interface AuthContextValue {
   user: User | null;
-  accessToken: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (payload: LoginPayload) => Promise<User>;
@@ -29,7 +28,6 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const refreshSession = useCallback(async () => {
@@ -37,10 +35,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const session = await authService.restoreSession();
       setUser(session.user);
-      setAccessToken(session.accessToken);
     } catch {
       setUser(null);
-      setAccessToken(null);
     } finally {
       setIsLoading(false);
     }
@@ -53,35 +49,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (payload: LoginPayload) => {
     const res = await authController.login(payload);
     setUser(res.user);
-    setAccessToken(res.access_token);
     return res.user;
   }, []);
 
   const signup = useCallback(async (payload: SignupPayload) => {
     const res = await authController.signup(payload);
     setUser(res.user);
-    setAccessToken(res.access_token);
     return res.user;
   }, []);
 
   const loginWithGoogle = useCallback(async (credential: string) => {
     const res = await authController.loginWithGoogle(credential);
     setUser(res.user);
-    setAccessToken(res.access_token);
     return res.user;
   }, []);
 
   const logout = useCallback(async () => {
     await authController.logout();
     setUser(null);
-    setAccessToken(null);
   }, []);
 
   const value: AuthContextValue = {
     user,
-    accessToken,
     isLoading,
-    isAuthenticated: Boolean(user && accessToken),
+    isAuthenticated: Boolean(user),
     login,
     signup,
     loginWithGoogle,

@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -5,15 +6,34 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
 from app.core.database import init_db
+from app.jobs import maintenance_polling_loop
 from app.middleware.auth_middleware import AuthMiddleware
-from app.routers import auth_router, health_router, protected_router
+from app.routers import (
+    aqi_router,
+    auth_router,
+    health_router,
+    maintenance_router,
+    masks_router,
+    onboarding_router,
+    plans_router,
+    protected_router,
+    rooms_router,
+)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Initialize database schema on application startup."""
+    """Initialize database schema and run lightweight maintenance polling loop."""
     init_db()
-    yield
+    poll_task = asyncio.create_task(maintenance_polling_loop())
+    try:
+        yield
+    finally:
+        poll_task.cancel()
+        try:
+            await poll_task
+        except asyncio.CancelledError:
+            pass
 
 
 def create_app() -> FastAPI:
@@ -39,6 +59,12 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(protected_router)
+    app.include_router(onboarding_router)
+    app.include_router(rooms_router)
+    app.include_router(aqi_router)
+    app.include_router(maintenance_router)
+    app.include_router(masks_router)
+    app.include_router(plans_router)
 
     @app.get("/")
     def root():

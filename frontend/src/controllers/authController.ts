@@ -12,12 +12,10 @@ export const authController = {
     if (!email || !payload.password) {
       throw new Error("Email and password are required.");
     }
-    const result = await authService.login({
+    return authService.login({
       email,
       password: payload.password,
     });
-    await authService.saveSessionCookie(result.access_token);
-    return result;
   },
 
   async signup(payload: SignupPayload): Promise<AuthResponse> {
@@ -25,22 +23,18 @@ export const authController = {
     if (!email || payload.password.length < 8) {
       throw new Error("Please enter a valid email and a password of at least 8 characters.");
     }
-    const result = await authService.signup({
+    return authService.signup({
       email,
       password: payload.password,
       full_name: payload.full_name?.trim() || undefined,
     });
-    await authService.saveSessionCookie(result.access_token);
-    return result;
   },
 
   async loginWithGoogle(credential: string): Promise<AuthResponse> {
     if (!credential) {
       throw new Error("Could not complete Google Sign-In. Please try again.");
     }
-    const result = await authService.googleAuth({ credential });
-    await authService.saveSessionCookie(result.access_token);
-    return result;
+    return authService.googleAuth({ credential });
   },
 
   async logout(): Promise<void> {
@@ -52,7 +46,7 @@ export const authController = {
     await authService.clearSessionCookie();
   },
 
-  async fetchDashboardOverview(token: string): Promise<ProtectedOverview> {
-    return authService.getProtectedOverview(token);
+  async fetchDashboardOverview(): Promise<ProtectedOverview> {
+    return authService.getProtectedOverview();
   },
 };

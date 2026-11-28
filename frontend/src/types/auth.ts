@@ -9,7 +9,6 @@ export interface User {
 }
 
 export interface AuthResponse {
-  access_token: string;
   token_type: string;
   user: User;
 }
@@ -32,6 +31,9 @@ export interface GoogleAuthPayload {
 export interface ProtectedOverview {
   authenticated: boolean;
   user: User;
+  household_configured?: boolean;
+  overdue_maintenance_count?: number;
+  due_maintenance_count?: number;
   modules: Array<{
     key: string;
     label: string;
