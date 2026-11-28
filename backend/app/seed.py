@@ -430,5 +430,29 @@ def seed_demo_data() -> None:
         db.close()
 
 
+def ensure_demo_data() -> None:
+    """Seed the hard-coded demo account when it is missing.
+
+    This keeps the public Test product flow working on a fresh database or a
+    server started without running the standalone seed script.
+    """
+    init_db()
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.email == DEMO_EMAIL).first()
+        household = (
+            db.query(Household)
+            .filter(Household.owner_user_id == user.id)
+            .first()
+            if user
+            else None
+        )
+    finally:
+        db.close()
+
+    if not user or not household:
+        seed_demo_data()
+
+
 if __name__ == "__main__":
     seed_demo_data()

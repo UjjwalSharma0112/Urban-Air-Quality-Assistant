@@ -186,7 +186,16 @@ def _is_grounded_text(value: Any, vocabulary: set[str]) -> bool:
     tokens = [token for token in _normalize(text).split() if token not in STOPWORDS]
     if not tokens:
         return False
-    return all(token in vocabulary for token in tokens)
+
+    def grounded(token: str) -> bool:
+        if token in vocabulary:
+            return True
+        for suffix in ("ly", "ing", "ed", "es", "s"):
+            if token.endswith(suffix) and token[: -len(suffix)] in vocabulary:
+                return True
+        return False
+
+    return all(grounded(token) for token in tokens)
 
 
 def _is_grounded_suggestion(
@@ -257,7 +266,8 @@ def _match_source_phrase(item: Dict[str, Any], chunks: List[str]) -> Optional[st
     if not source:
         return None
     for chunk in chunks:
-        if _normalize(chunk) == source:
+        normalized_chunk = _normalize(chunk)
+        if normalized_chunk == source or source in normalized_chunk:
             return chunk
     return None
 
@@ -383,7 +393,15 @@ def _call_gemini(text: str, context: Dict[str, Any]) -> List[Dict[str, Any]]:
     items = parsed.get("suggestions") if isinstance(parsed, dict) else parsed
     if not isinstance(items, list):
         raise ValueError("Gemini returned an unexpected payload.")
-    return [item for item in items if isinstance(item, dict)][:MAX_SUGGESTIONS]
+    cleaned_items: List[Dict[str, Any]] = []
+    for item in items[:MAX_SUGGESTIONS]:
+        if not isinstance(item, dict):
+            continue
+        cleaned: Dict[str, Any] = {}
+        for key, value in item.items():
+            cleaned[key] = value.strip() if isinstance(value, str) else value
+        cleaned_items.append(cleaned)
+    return cleaned_items
 
 
 def suggest_maintenance_tasks(
@@ -424,7 +442,7 @@ def suggest_maintenance_tasks(
             logger.info("Gemini returned no usable suggestions")
             notice = no_usable_notice
         except Exception:
-            logger.error("Gemini unavailable; showing built‑in suggestions")
+            logger.exception("Gemini maintenance suggestion generation failed")
             notice = "Gemini is unavailable right now; showing built-in suggestions."
     else:
         logger.info("Gemini API key not set; showing built‑in suggestions")

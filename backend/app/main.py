@@ -1,11 +1,11 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.core.database import init_db
 from app.jobs import maintenance_polling_loop
 from app.middleware.auth_middleware import AuthMiddleware
 from app.routers import (
@@ -19,12 +19,23 @@ from app.routers import (
     protected_router,
     rooms_router,
 )
+from app.seed import ensure_demo_data
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Initialize database schema and run lightweight maintenance polling loop."""
-    init_db()
+    settings = get_settings()
+    logger.info("Database: %s", settings.resolved_database_url)
+    logger.info(
+        "Gemini configured: %s (model %s)",
+        bool((settings.GEMINI_API_KEY or "").strip()),
+        settings.GEMINI_MODEL,
+    )
+    ensure_demo_data()
     poll_task = asyncio.create_task(maintenance_polling_loop())
     try:
         yield

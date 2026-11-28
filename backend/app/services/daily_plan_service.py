@@ -48,7 +48,7 @@ MONTHS = (
     "november",
     "december",
 )
-DATE_WORDS = WEEKDAYS + MONTHS + ("today", "tomorrow", "yesterday", "tonight")
+DATE_WORDS = WEEKDAYS + MONTHS + ("today", "tomorrow", "yesterday")
 NUMBER_WORD_VALUES = {
     "zero": 0,
     "one": 1,
@@ -87,6 +87,7 @@ NUMBER_WORD_RE = re.compile(
     rf"\b(?:{NUMBER_WORDS_PATTERN})(?:[- ](?:and[- ])?(?:{NUMBER_WORDS_PATTERN}))*\b",
     re.IGNORECASE,
 )
+ISO_DATE_RE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
 ROOM_TERMS = (
     "bedroom",
     "kitchen",
@@ -422,6 +423,7 @@ def _build_prompt(context: Dict[str, Any]) -> str:
         "priority must be one of: high, normal, low. "
         "source must be one of: live_aqi, saved_profile, maintenance_calendar, user_observation, estimate. "
         "Use only facts present in the context. Never invent AQI values, dates, device specs, room names, maintenance tasks, or pollens. "
+        "context.outdoor.aqi is the only AQI value; PM2.5, PM10, NO2 and O3 are pollutant concentrations, not AQI. "
         "Keep actions and reasons short, plain, and in the household's saved language when one is provided.\n"
         f"Context: {json.dumps(context, ensure_ascii=False, default=str)}\n"
     )
@@ -521,12 +523,30 @@ def _number_scan_text(text: str) -> str:
     cleaned = _normalize_number_words(text)
     for term in sorted(POLLUTANT_TERMS, key=len, reverse=True):
         cleaned = cleaned.replace(term, " ")
-    cleaned = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", " ", cleaned)
-    return re.sub(r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b", " ", cleaned)
+    cleaned = ISO_DATE_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b", " ", cleaned)
+    return re.sub(
+        r"\b\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\b",
+        " ",
+        cleaned,
+    )
 
 
 def _contains_term(text: str, term: str) -> bool:
     return bool(re.search(rf"\b{re.escape(term)}\b", text))
+
+
+def _mentions_saved_task(text: str, title: str) -> bool:
+    tokens = [
+        token
+        for token in re.findall(r"[a-z0-9]+", title.lower())
+        if len(token) > 2
+        and token not in {"the", "and", "with", "for", "in", "on", "of", "to"}
+    ]
+    if not tokens:
+        return False
+    matched = sum(1 for token in tokens if token in text)
+    return matched >= (2 if len(tokens) > 1 else 1)
 
 
 def _has_user_observation(context: Dict[str, Any]) -> bool:
@@ -542,12 +562,10 @@ def _validate_grounding(
         [content.summary]
         + [f"{item.action} {item.reason}" for item in content.recommendations]
     ).lower()
-    allowed_text = (
-        json.dumps(context, ensure_ascii=False, default=str)
-        .lower()
-        .replace("_", " ")
-        .replace("-", " ")
-    )
+    context_json = json.dumps(context, ensure_ascii=False, default=str)
+    allowed_text = context_json.lower().replace("_", " ").replace("-", " ")
+    allowed_iso_dates = set(ISO_DATE_RE.findall(context_json))
+    allowed_iso_dates.add(context["date"])
     allowed_numbers: set[str] = set()
     _collect_numbers(context, allowed_numbers)
     current_aqi_numbers = _allowed_aqi_numbers(context)
@@ -580,16 +598,29 @@ def _validate_grounding(
                 violations.append(f"unsupported interval {raw}")
         if normalized not in allowed_numbers and not interval_ok:
             violations.append(f"unsupported number {raw}")
-        if re.search(r"\baqi\b", snippet) and normalized not in current_aqi_numbers:
+        aqi_mentioned = re.search(
+            rf"\baqi\b[^0-9]{{0,20}}{re.escape(raw)}", snippet
+        ) or re.search(rf"{re.escape(raw)}[^0-9]{{0,20}}\baqi\b", snippet)
+        if aqi_mentioned and normalized not in current_aqi_numbers:
             violations.append(f"unsupported aqi value {raw}")
-        if (
-            re.search(r"\b(household|family|members|people|persons?)\b", snippet)
-            and normalized not in household_numbers
-        ):
+        household_count_mentioned = (
+            re.search(
+                rf"\b(?:household|family)\b[^0-9]{{0,20}}{re.escape(raw)}", snippet
+            )
+            or re.search(
+                rf"{re.escape(raw)}[^0-9]{{0,12}}\b(?:members?|people|persons?)\b",
+                snippet,
+            )
+            or re.search(
+                rf"\b(?:members?|people|persons?)\b[^0-9]{{0,12}}{re.escape(raw)}",
+                snippet,
+            )
+        )
+        if household_count_mentioned and normalized not in household_numbers:
             violations.append(f"unsupported household count {raw}")
 
-    for iso_date in re.findall(r"\b\d{4}-\d{2}-\d{2}\b", text):
-        if iso_date != context["date"]:
+    for iso_date in ISO_DATE_RE.findall(text):
+        if iso_date not in allowed_iso_dates:
             violations.append(f"unsupported date {iso_date}")
 
     for slash_date in re.findall(r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b", text):
@@ -626,7 +657,8 @@ def _validate_grounding(
             if item.source != "maintenance_calendar":
                 violations.append("maintenance recommendation without saved schedule source")
             if not any(
-                title and _contains_term(item_text, title) for title in saved_titles
+                title and _mentions_saved_task(item_text, title)
+                for title in saved_titles
             ):
                 violations.append("maintenance recommendation without a saved task")
         if item.source == "live_aqi" and not context["outdoor"]["available"]:
@@ -681,6 +713,22 @@ def _call_gemini(context: Dict[str, Any]) -> DailyPlanContent:
         raw = re.sub(r"\s*```$", "", raw)
 
     parsed = json.loads(raw)
+    if isinstance(parsed, dict):
+        if isinstance(parsed.get("summary"), str):
+            parsed["summary"] = parsed["summary"].strip()
+        recommendations = parsed.get("recommendations")
+        if isinstance(recommendations, list):
+            for item in recommendations:
+                if not isinstance(item, dict):
+                    continue
+                for key in ("category", "priority", "source"):
+                    value = item.get(key)
+                    if isinstance(value, str):
+                        item[key] = value.strip().lower()
+                for key in ("action", "reason"):
+                    value = item.get(key)
+                    if isinstance(value, str):
+                        item[key] = value.strip()
     content = DailyPlanContent.model_validate(parsed)
     if not content.recommendations:
         raise ValueError("Gemini returned no recommendations.")
@@ -734,13 +782,13 @@ def generate_daily_plan(
     notice: Optional[str] = None
     content: Optional[DailyPlanContent] = None
     settings = get_settings()
-
     if (settings.GEMINI_API_KEY or "").strip():
         logger.info("Attempting Gemini daily‑plan generation")
         try:
             content = _call_gemini(context)
             logger.info("Gemini daily‑plan generation succeeded")
         except Exception:
+            logger.exception("Gemini daily-plan generation failed")
             notice = "Gemini is unavailable right now; showing a rule-based plan."
     else:
         logger.info("Gemini API key not set; showing rule‑based plan")
