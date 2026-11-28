@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 from app.core.config import get_settings
 from app.models.household import Device, Room

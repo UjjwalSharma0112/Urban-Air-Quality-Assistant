@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
