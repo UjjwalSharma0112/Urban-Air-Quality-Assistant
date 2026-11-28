@@ -12,6 +12,7 @@ FRONTEND_WINPID=""
 BACKEND_JOB_NAME=""
 FRONTEND_JOB_NAME=""
 CLEANED_UP=0
+BACKEND_LOG="$ROOT_DIR/backend/airvana-backend.log"
 
 is_windows_shell() {
   case "$(uname -s 2>/dev/null || true)" in
@@ -88,7 +89,13 @@ if job:
         k32.AssignProcessToJobObject(job, k32.GetCurrentProcess())
 
 try:
-    proc = subprocess.Popen(cmd, cwd=workdir)
+    proc = subprocess.Popen(
+        cmd,
+        cwd=workdir,
+        stdout=sys.stdout,
+        stderr=sys.stderr,
+        close_fds=False,
+    )
     sys.exit(proc.wait())
 except KeyboardInterrupt:
     sys.exit(130)
@@ -150,27 +157,48 @@ graceful_windows_stop() {
 }
 
 kill_project_service_processes() {
+  if [[ "$(uname -s 2>/dev/null || true)" == Linux* ]]; then
+    pkill -f "uvicorn app.main:app" 2>/dev/null || true
+    pkill -f "$FRONTEND_DIR" 2>/dev/null || true
+  fi
+
   if ! command -v powershell.exe >/dev/null 2>&1; then
     return 0
   fi
 
   local root_windows
-  root_windows="$(cygpath -w "$ROOT_DIR" 2>/dev/null || printf '%s' "$ROOT_DIR")"
+  if command -v wslpath >/dev/null 2>&1; then
+    root_windows="$(wslpath -w "$ROOT_DIR" 2>/dev/null || printf '%s' "$ROOT_DIR")"
+  else
+    root_windows="$(cygpath -w "$ROOT_DIR" 2>/dev/null || printf '%s' "$ROOT_DIR")"
+  fi
   AIRVANA_ROOT="$root_windows" powershell.exe -NoProfile -NonInteractive -Command '
 $root = $env:AIRVANA_ROOT
 $frontendRoot = "$root\frontend"
-$backendRoot = "$root\backend"
 $procs = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue
+$targets = @()
 foreach ($p in $procs) {
   $c = [string]$p.CommandLine
   if ([string]::IsNullOrEmpty($c)) { continue }
   $isNode = [string]$p.Name -eq "node.exe"
   $isPython = [string]$p.Name -eq "python.exe"
   $frontend = $isNode -and $c.Contains($frontendRoot) -and ($c.Contains("next\dist\bin\next") -or $c.Contains("next\dist\server\lib\start-server.js"))
-  $backend = $isPython -and $c.Contains($backendRoot) -and ($c.Contains("multiprocessing.spawn") -or $c.Contains("uvicorn app.main:app"))
-  if ($frontend -or $backend) {
-    Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue
+  $backend = $isPython -and $c.Contains("uvicorn app.main:app")
+  if ($frontend -or $backend) { $targets += $p.ProcessId }
+}
+$portPids = @()
+foreach ($line in (netstat -ano 2>$null)) {
+  if ($line -match "LISTENING" -and ($line -match ":8000\s" -or $line -match ":3000\s")) {
+    $parts = $line.Trim() -split "\s+"
+    if ($parts.Count -gt 0) { $portPids += $parts[-1] }
   }
+}
+foreach ($ownerPid in ($portPids | Select-Object -Unique)) {
+  $p = Get-CimInstance Win32_Process -Filter "ProcessId=$ownerPid" -ErrorAction SilentlyContinue
+  if ($p -and ($p.CommandLine -match "uvicorn app\.main:app" -or $p.CommandLine -match "multiprocessing\.spawn" -or $p.CommandLine -match "next")) { $targets += $ownerPid }
+}
+$targets | Select-Object -Unique | ForEach-Object {
+  & taskkill /F /T /PID $_ 2>$null | Out-Null
 }
 ' >/dev/null 2>&1 || true
 }
@@ -368,23 +396,29 @@ if [[ ! -f "$FRONTEND_DIR/.env.local" && -f "$FRONTEND_DIR/.env.example" ]]; the
   echo "Created frontend/.env.local from frontend/.env.example"
 fi
 
+echo "Stopping any previous Airvana services..."
+kill_project_service_processes
+sleep 1
+
 echo "Seeding demo user data..."
 (cd "$BACKEND_DIR" && "$PYTHON_BIN" -m app.seed)
 
 set -m 2>/dev/null || true
 BACKEND_JOB_NAME="airvana-backend-$$-$RANDOM"
+: > "$BACKEND_LOG"
 echo "Starting FastAPI backend on http://localhost:8000 ..."
+echo "Backend logs: $BACKEND_LOG"
 if is_windows_shell; then
   export AIRVANA_JOB_NAME="$BACKEND_JOB_NAME"
   (
     run_windows_job "$BACKEND_DIR" "$PYTHON_BIN" -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-  ) </dev/null &
+  ) </dev/null > >(tee -a "$BACKEND_LOG") 2>&1 &
   unset AIRVANA_JOB_NAME
 else
   (
     cd "$BACKEND_DIR"
     exec "$PYTHON_BIN" -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-  ) </dev/null &
+  ) </dev/null > >(tee -a "$BACKEND_LOG") 2>&1 &
 fi
 BACKEND_PID=$!
 BACKEND_WINPID="$(read_winpid "$BACKEND_PID")"
