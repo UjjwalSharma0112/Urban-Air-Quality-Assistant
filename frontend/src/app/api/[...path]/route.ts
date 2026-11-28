@@ -12,7 +12,7 @@ async function forward(request: NextRequest, context: RouteContext) {
 
   let target: string;
   try {
-    target = `${getServerApiUrl()}/${segments}${request.nextUrl.search}`;
+    target = `${getServerApiUrl()}/api/${segments}${request.nextUrl.search}`;
   } catch (err) {
     const detail =
       err instanceof Error ? err.message : "Backend service is not configured.";
