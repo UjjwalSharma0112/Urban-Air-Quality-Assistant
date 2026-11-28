@@ -6,6 +6,7 @@ const PROTECTED_PREFIXES = [
   "/plan",
   "/household",
   "/maintenance",
+  "/wellness",
   "/masks",
 ];
 const AUTH_PAGES = ["/login", "/signup"];
@@ -64,6 +65,7 @@ export const config = {
     "/plan/:path*",
     "/household/:path*",
     "/maintenance/:path*",
+    "/wellness/:path*",
     "/masks/:path*",
     "/login",
     "/signup",

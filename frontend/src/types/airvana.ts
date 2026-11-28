@@ -157,6 +157,12 @@ export interface MaintenanceSuggestionResponse {
   notice: string | null;
 }
 
+export interface PlantSuggestionResponse {
+  answer: string;
+  provider: "gemini" | "fallback";
+  notice: string | null;
+}
+
 export interface MaintenanceTask {
   id: string;
   household_id: string;

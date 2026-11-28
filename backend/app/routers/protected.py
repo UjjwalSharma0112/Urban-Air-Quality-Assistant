@@ -36,7 +36,7 @@ def get_protected_overview(
             {"key": "aqi", "label": "Daily Outdoor Air Quality & Weather", "status": "active" if snapshot else "ready_next"},
             {"key": "rooms", "label": "Home Air Scan", "status": "planned"},
             {"key": "maintenance", "label": "Home Maintenance Tracker", "status": "active" if household_ready else "ready_next"},
-            {"key": "plants", "label": "Room & Plant Advisor", "status": "planned"},
+            {"key": "plants", "label": "Room & Plant Advisor", "status": "active" if household_ready else "ready_next"},
             {"key": "masks", "label": "Mask & Respirator Guide", "status": "active"},
             {"key": "daily_plan", "label": "Personalized Daily Plan", "status": "active" if household_ready else "ready_next"},
         ],

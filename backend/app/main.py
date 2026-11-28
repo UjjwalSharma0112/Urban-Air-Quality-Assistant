@@ -16,6 +16,7 @@ from app.routers import (
     masks_router,
     onboarding_router,
     plans_router,
+    plants_router,
     protected_router,
     rooms_router,
 )
@@ -76,6 +77,7 @@ def create_app() -> FastAPI:
     app.include_router(maintenance_router)
     app.include_router(masks_router)
     app.include_router(plans_router)
+    app.include_router(plants_router)
 
     @app.get("/")
     def root():

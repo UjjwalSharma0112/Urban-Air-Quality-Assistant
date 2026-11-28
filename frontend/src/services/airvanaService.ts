@@ -18,6 +18,7 @@ import type {
   MaintenanceTask,
   MaskAdvice,
   OnboardingBundle,
+  PlantSuggestionResponse,
   Room,
   WindowDirection,
 } from "@/types/airvana";
@@ -159,6 +160,13 @@ export const airvanaService = {
     return apiRequest<MaintenanceSuggestionResponse>("/api/maintenance/suggest", {
       method: "POST",
       body: JSON.stringify({ text }),
+    });
+  },
+
+  suggestPlantCare(question: string): Promise<PlantSuggestionResponse> {
+    return apiRequest<PlantSuggestionResponse>("/api/plants/suggest", {
+      method: "POST",
+      body: JSON.stringify({ question }),
     });
   },
 

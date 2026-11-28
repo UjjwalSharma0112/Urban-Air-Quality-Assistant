@@ -9,6 +9,7 @@ import {
   CloudRain,
   Droplets,
   Home,
+  Leaf,
   RefreshCw,
   Shield,
   Thermometer,
@@ -517,13 +518,24 @@ function DashboardContent() {
               Wellness reminders
             </h2>
           </div>
-          <Link
-            href="/wellness"
-            className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline"
-          >
-            Manage all tasks
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {aqiOverview?.configured && (
+              <Link
+                href="/wellness#indoor-plants"
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-emerald-700 hover:underline"
+              >
+                <Leaf className="h-3.5 w-3.5" />
+                Ask about plants
+              </Link>
+            )}
+            <Link
+              href="/wellness"
+              className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline"
+            >
+              Manage all tasks
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
 
         {dueTasks.length === 0 ? (
