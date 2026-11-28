@@ -7,7 +7,7 @@ Airvana turns local outdoor air quality plus a family's saved rooms, routines, a
 - `/` — public landing page with a **Test product** button that opens the seeded demo account
 - `/preview` — public read-only sample plan with no login wall
 
-Use the deployed root URL as the submission link, for example `<DEPLOYED_URL>/`. Replace `<DEPLOYED_URL>` with the real deployment URL before submitting. Do not submit `/dashboard`, `/plan`, `/household`, `/maintenance`, or `/masks` as the entry link; those are protected account features.
+Use the deployed root URL as the submission link, for example `<DEPLOYED_URL>/`. Replace `<DEPLOYED_URL>` with the real deployment URL before submitting. Do not submit `/dashboard`, `/plan`, `/household`, `/wellness`, or `/masks` as the entry link; those are protected account features.
 
 ## How it works
 

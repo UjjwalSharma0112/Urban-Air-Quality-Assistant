@@ -1,10 +1,12 @@
 import hashlib
 import json
 import re
+import logging
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 import requests
+logger = logging.getLogger(__name__)
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -649,18 +651,27 @@ def _validate_grounding(
 
 def _call_gemini(context: Dict[str, Any]) -> DailyPlanContent:
     settings = get_settings()
-    response = requests.post(
-        GEMINI_API_URL.format(model=settings.GEMINI_MODEL),
-        headers={"x-goog-api-key": settings.GEMINI_API_KEY},
-        json={
-            "contents": [
-                {"role": "user", "parts": [{"text": _build_prompt(context)}]}
-            ],
-            "generationConfig": {"responseMimeType": "application/json"},
-        },
-        timeout=12,
-    )
-    response.raise_for_status()
+    api_key = (settings.GEMINI_API_KEY or "").strip().strip('"').strip("'")
+    model = (settings.GEMINI_MODEL or "").strip().strip('"').strip("'")
+    logger.info(f"Calling Gemini model {model} (key length {len(api_key)})")
+    try:
+        response = requests.post(
+            GEMINI_API_URL.format(model=model),
+            headers={"x-goog-api-key": api_key},
+            json={
+                "contents": [
+                    {"role": "user", "parts": [{"text": _build_prompt(context)}]}
+                ],
+                "generationConfig": {"responseMimeType": "application/json"},
+            },
+            timeout=12,
+        )
+        response.raise_for_status()
+        logger.info("Gemini call succeeded, got response")
+    except Exception as e:
+        logger.error(f"Gemini call failed: {str(e)[:200]}")
+        raise
+
     candidates = response.json().get("candidates") or []
     parts = (candidates[0].get("content") or {}).get("parts") or []
     raw = "".join(str(part.get("text") or "") for part in parts).strip()
@@ -724,11 +735,14 @@ def generate_daily_plan(
     settings = get_settings()
 
     if (settings.GEMINI_API_KEY or "").strip():
+        logger.info("Attempting Gemini daily‑plan generation")
         try:
             content = _call_gemini(context)
+            logger.info("Gemini daily‑plan generation succeeded")
         except Exception:
             notice = "Gemini is unavailable right now; showing a rule-based plan."
     else:
+        logger.info("Gemini API key not set; showing rule‑based plan")
         notice = (
             "Add GEMINI_API_KEY in backend/.env to use Gemini; "
             "showing a rule-based plan."

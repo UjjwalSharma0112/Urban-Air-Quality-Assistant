@@ -50,29 +50,6 @@ function MasksContent() {
             do. No guesswork, no gas protection claims for particulate masks.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 rounded-full bg-white p-1 ring-1 ring-slate-200">
-          {STAGES.map((stage, index) => (
-            <span
-              key={stage}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium ${
-                index === 0
-                  ? "bg-emerald-50 text-emerald-700"
-                  : "text-slate-500"
-              }`}
-            >
-              <span
-                className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] ${
-                  index === 0
-                    ? "bg-emerald-600 text-white"
-                    : "bg-slate-100 text-slate-500"
-                }`}
-              >
-                {index + 1}
-              </span>
-              {stage}
-            </span>
-          ))}
-        </div>
       </div>
 
       <section className="rounded-3xl bg-white p-5 ring-1 ring-slate-200 sm:p-6">

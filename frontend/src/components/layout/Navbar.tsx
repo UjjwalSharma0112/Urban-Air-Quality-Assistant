@@ -17,7 +17,7 @@ const NAV_LINKS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/plan", label: "Daily Plan", icon: CalendarDays },
   { href: "/masks", label: "Mask Guide", icon: Shield },
-  { href: "/maintenance", label: "Maintenance", icon: Wrench },
+  { href: "/wellness", label: "Wellness", icon: Wrench },
   { href: "/household", label: "My Home", icon: Home },
 ];
 

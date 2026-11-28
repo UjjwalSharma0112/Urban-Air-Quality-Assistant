@@ -73,38 +73,13 @@ function PlanContent() {
             it.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-full bg-white p-1 ring-1 ring-slate-200">
-            {STAGES.map((stage, index) => (
-              <span
-                key={stage}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                  index === activeStage
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "text-slate-500"
-                }`}
-              >
-                <span
-                  className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] ${
-                    index === activeStage
-                      ? "bg-emerald-600 text-white"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
-                >
-                  {index + 1}
-                </span>
-                {stage}
-              </span>
-            ))}
-          </div>
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-          >
-            <RefreshCw className="h-4 w-4" />
-            Refresh AQI
-          </Link>
-        </div>
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+        >
+          <RefreshCw className="h-4 w-4" />
+          Refresh AQI
+        </Link>
       </div>
 
       <DailyPlanCard

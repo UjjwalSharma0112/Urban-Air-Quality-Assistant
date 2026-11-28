@@ -108,7 +108,7 @@ function DashboardContent() {
       setDailyPlan(result.plan);
     } catch (err) {
       setPlanError(
-        err instanceof Error ? err.message : "Could not load your daily plan."
+        err instanceof Error ? err.message : "Could not load your daily plan.",
       );
     } finally {
       setPlanLoading(false);
@@ -126,7 +126,7 @@ function DashboardContent() {
       setOverview(ov);
       setAqiOverview(aqi);
       setDueTasks(
-        maint.tasks.filter((t) => t.status === "overdue" || t.status === "due")
+        maint.tasks.filter((t) => t.status === "overdue" || t.status === "due"),
       );
       void loadMaskAdvice();
 
@@ -146,7 +146,7 @@ function DashboardContent() {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to load your home overview. Please try again."
+          : "Unable to load your home overview. Please try again.",
       );
     } finally {
       setLoading(false);
@@ -169,7 +169,7 @@ function DashboardContent() {
       setError(
         err instanceof Error
           ? err.message
-          : "Could not refresh outdoor air quality right now."
+          : "Could not refresh outdoor air quality right now.",
       );
     } finally {
       setRefreshingAqi(false);
@@ -184,7 +184,9 @@ function DashboardContent() {
       void loadMaskAdvice();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not update air-quality scale."
+        err instanceof Error
+          ? err.message
+          : "Could not update air-quality scale.",
       );
     } finally {
       setRefreshingAqi(false);
@@ -196,13 +198,13 @@ function DashboardContent() {
       await airvanaService.completeMaintenanceTask(taskId);
       const maint = await airvanaService.listMaintenanceTasks();
       setDueTasks(
-        maint.tasks.filter((t) => t.status === "overdue" || t.status === "due")
+        maint.tasks.filter((t) => t.status === "overdue" || t.status === "due"),
       );
       const ov = await authController.fetchDashboardOverview();
       setOverview(ov);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not mark task complete."
+        err instanceof Error ? err.message : "Could not mark task complete.",
       );
     }
   };
@@ -214,11 +216,11 @@ function DashboardContent() {
       const generated = await airvanaService.generateDailyPlan();
       setDailyPlan(generated);
       setPlanResult((current) =>
-        current ? { ...current, configured: true, plan: generated } : current
+        current ? { ...current, configured: true, plan: generated } : current,
       );
     } catch (err) {
       setPlanError(
-        err instanceof Error ? err.message : "Could not generate your plan."
+        err instanceof Error ? err.message : "Could not generate your plan.",
       );
     } finally {
       setPlanGenerating(false);
@@ -294,42 +296,6 @@ function DashboardContent() {
           </div>
         )}
       </div>
-
-      {overview && (
-        <div className="rounded-3xl bg-white p-6 ring-1 ring-slate-200">
-          <h2 className="text-sm font-semibold text-slate-900">
-            Airvana features
-          </h2>
-          <div className="mt-3 divide-y divide-slate-100">
-            {overview.modules.map((mod) => (
-              <div
-                key={mod.key}
-                className="grid gap-1 py-2.5 sm:grid-cols-12 sm:items-center sm:gap-4"
-              >
-                <p className="text-sm font-medium text-slate-900 sm:col-span-5">
-                  {mod.label}
-                </p>
-                <p className="text-xs font-medium text-emerald-700 sm:col-span-5">
-                  {mod.status === "active"
-                    ? "Available"
-                    : mod.status === "ready_next"
-                    ? "Set up now"
-                    : "Coming soon"}
-                </p>
-                <div className="flex justify-end sm:col-span-2">
-                  <CheckCircle2
-                    className={`h-4 w-4 shrink-0 ${
-                      mod.status === "planned"
-                        ? "text-slate-300"
-                        : "text-emerald-600"
-                    }`}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -433,7 +399,7 @@ function DashboardContent() {
                   </span>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${aqiBadgeClasses(
-                      snapshot.aqi_value
+                      snapshot.aqi_value,
                     )}`}
                   >
                     {snapshot.category}
@@ -464,7 +430,11 @@ function DashboardContent() {
                 </h3>
                 <div className="mt-2 divide-y divide-slate-100 text-sm">
                   {[
-                    ["PM2.5", snapshot.pollutants_json["PM2.5"] ?? "—", "µg/m³"],
+                    [
+                      "PM2.5",
+                      snapshot.pollutants_json["PM2.5"] ?? "—",
+                      "µg/m³",
+                    ],
                     ["PM10", snapshot.pollutants_json["PM10"] ?? "—", "µg/m³"],
                     ["NO₂", snapshot.pollutants_json["NO2"] ?? "—", "µg/m³"],
                     ["Ozone", snapshot.pollutants_json["O3"] ?? "—", "µg/m³"],
@@ -510,7 +480,8 @@ function DashboardContent() {
                       <div key={idx} className="py-2.5">
                         <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-900">
                           <span>
-                            {formatHour(w.start_time)} – {formatHour(w.end_time)}
+                            {formatHour(w.start_time)} –{" "}
+                            {formatHour(w.end_time)}
                           </span>
                           <span className="text-emerald-700">
                             ~{w.estimated_aqi}
@@ -543,11 +514,11 @@ function DashboardContent() {
           <div className="flex items-center gap-2">
             <Wrench className="h-5 w-5 text-emerald-600" />
             <h2 className="text-lg font-semibold text-slate-900">
-              Maintenance reminders
+              Wellness reminders
             </h2>
           </div>
           <Link
-            href="/maintenance"
+            href="/wellness"
             className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline"
           >
             Manage all tasks

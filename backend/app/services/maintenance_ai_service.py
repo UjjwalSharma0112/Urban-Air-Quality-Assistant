@@ -1,8 +1,10 @@
 import json
 import re
+import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
+logger = logging.getLogger(__name__)
 
 from app.core.config import get_settings
 from app.models.household import Device, Room
@@ -348,18 +350,27 @@ def _build_prompt(text: str, context: Dict[str, Any]) -> str:
 
 def _call_gemini(text: str, context: Dict[str, Any]) -> List[Dict[str, Any]]:
     settings = get_settings()
-    response = requests.post(
-        GEMINI_API_URL.format(model=settings.GEMINI_MODEL),
-        headers={"x-goog-api-key": settings.GEMINI_API_KEY},
-        json={
-            "contents": [
-                {"role": "user", "parts": [{"text": _build_prompt(text, context)}]}
-            ],
-            "generationConfig": {"responseMimeType": "application/json"},
-        },
-        timeout=12,
-    )
-    response.raise_for_status()
+    api_key = (settings.GEMINI_API_KEY or "").strip().strip('"').strip("'")
+    model = (settings.GEMINI_MODEL or "").strip().strip('"').strip("'")
+    logger.info(f"Calling Gemini model {model} (key length {len(api_key)})")
+    try:
+        response = requests.post(
+            GEMINI_API_URL.format(model=model),
+            headers={"x-goog-api-key": api_key},
+            json={
+                "contents": [
+                    {"role": "user", "parts": [{"text": _build_prompt(text, context)}]}
+                ],
+                "generationConfig": {"responseMimeType": "application/json"},
+            },
+            timeout=12,
+        )
+        response.raise_for_status()
+        logger.info("Gemini call succeeded")
+    except Exception as e:
+        logger.error(f"Gemini call failed: {str(e)[:200]}")
+        raise
+
     candidates = response.json().get("candidates") or []
     parts = (candidates[0].get("content") or {}).get("parts") or []
     raw = "".join(str(part.get("text") or "") for part in parts).strip()
@@ -383,6 +394,7 @@ def suggest_maintenance_tasks(
         "Gemini returned no usable suggestions; showing built-in suggestions."
     )
     if settings.GEMINI_API_KEY.strip():
+        logger.info("Attempting Gemini maintenance‑suggestion generation")
         try:
             items = _call_gemini(text, _build_context(rooms, devices))
             chunks = _split_chunks(text)
@@ -404,13 +416,17 @@ def suggest_maintenance_tasks(
                 for item, source_phrase in matched
             ]
             if suggestions:
+                logger.info("Gemini maintenance‑suggestion generation succeeded")
                 return MaintenanceSuggestionResponse(
                     suggestions=suggestions, provider="gemini"
                 )
+            logger.info("Gemini returned no usable suggestions")
             notice = no_usable_notice
         except Exception:
+            logger.error("Gemini unavailable; showing built‑in suggestions")
             notice = "Gemini is unavailable right now; showing built-in suggestions."
     else:
+        logger.info("Gemini API key not set; showing built‑in suggestions")
         notice = (
             "Add GEMINI_API_KEY in backend/.env to use Gemini; "
             "showing built-in suggestions."

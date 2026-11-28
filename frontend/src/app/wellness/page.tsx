@@ -280,7 +280,7 @@ function MaintenanceContent() {
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10 text-sm text-slate-500">
-        Loading maintenance schedule...
+        Loading wellness schedule...
       </div>
     );
   }
@@ -290,7 +290,7 @@ function MaintenanceContent() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-700">
-            Home maintenance
+            Home wellness
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Keep the home running.
@@ -299,29 +299,6 @@ function MaintenanceContent() {
             Cleaning, filters, and checks on intervals tailored to your usage
             and manufacturer guidance.
           </p>
-        </div>
-        <div className="flex items-center gap-1 rounded-full bg-white p-1 ring-1 ring-slate-200">
-          {["Describe", "Suggestions", "Details"].map((stage, index) => (
-            <span
-              key={stage}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                index === activeStep
-                  ? "bg-emerald-50 text-emerald-700"
-                  : "text-slate-500"
-              }`}
-            >
-              <span
-                className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] ${
-                  index === activeStep
-                    ? "bg-emerald-600 text-white"
-                    : "bg-slate-100 text-slate-500"
-                }`}
-              >
-                {index + 1}
-              </span>
-              {stage}
-            </span>
-          ))}
         </div>
       </div>
 
@@ -341,7 +318,7 @@ function MaintenanceContent() {
             >
               My Home
             </Link>{" "}
-            first to start tracking maintenance tasks.
+            first to start tracking wellness tasks.
           </p>
         </div>
       ) : (
@@ -350,7 +327,7 @@ function MaintenanceContent() {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-center gap-2 text-base font-semibold text-slate-900">
                 <Wrench className="h-5 w-5 text-emerald-600" />
-                Add Maintenance Task
+                Add Wellness Task
               </div>
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
                 {stepLabel}
