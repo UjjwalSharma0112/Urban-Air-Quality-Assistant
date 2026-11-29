@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 
-from app.core.database import SessionLocal, init_db
+from sqlalchemy import text
+
+from app.core.database import DEMO_LOCK_KEY, SessionLocal, database_url, init_db
 from app.core.security import hash_password
 from app.models.aqi import AqiSnapshot
 from app.models.household import Device, FamilyMember, Household, Room
@@ -15,6 +17,13 @@ DEMO_PASSWORD = "Airvana123"
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _acquire_demo_lock(db) -> None:
+    if database_url.startswith("postgresql+psycopg://"):
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(:key)"), {"key": DEMO_LOCK_KEY}
+        )
 
 
 def _delete_demo_user(db) -> None:
@@ -51,7 +60,7 @@ def _delete_demo_user(db) -> None:
             synchronize_session=False
         )
     db.delete(user)
-    db.commit()
+    db.flush()
 
 
 def _add_task(
@@ -149,12 +158,14 @@ def _add_aqi_snapshot(db, household: Household, now: datetime) -> None:
     )
 
 
-def seed_demo_data() -> None:
+def seed_demo_data(existing_db=None) -> None:
     init_db()
     now = _utcnow()
 
-    db = SessionLocal()
+    db = existing_db or SessionLocal()
     try:
+        if existing_db is None:
+            _acquire_demo_lock(db)
         _delete_demo_user(db)
 
         user = User(
@@ -427,31 +438,8 @@ def seed_demo_data() -> None:
             "7 maintenance tasks, 9 history entries"
         )
     finally:
-        db.close()
-
-
-def ensure_demo_data() -> None:
-    """Seed the hard-coded demo account when it is missing.
-
-    This keeps the public Test product flow working on a fresh database or a
-    server started without running the standalone seed script.
-    """
-    init_db()
-    db = SessionLocal()
-    try:
-        user = db.query(User).filter(User.email == DEMO_EMAIL).first()
-        household = (
-            db.query(Household)
-            .filter(Household.owner_user_id == user.id)
-            .first()
-            if user
-            else None
-        )
-    finally:
-        db.close()
-
-    if not user or not household:
-        seed_demo_data()
+        if existing_db is None:
+            db.close()
 
 
 if __name__ == "__main__":

@@ -9,7 +9,6 @@ import {
   CloudRain,
   Droplets,
   Home,
-  Leaf,
   RefreshCw,
   Shield,
   Thermometer,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { DailyPlanCard } from "@/components/plans/DailyPlanCard";
+import { IndoorPlantGuide } from "@/components/plants/IndoorPlantGuide";
 import { useAuth } from "@/context/AuthContext";
 import { airvanaService } from "@/services/airvanaService";
 import type {
@@ -113,31 +113,23 @@ function DashboardContent() {
     }
   }, []);
 
+  const loadDueTasks = useCallback(async () => {
+    const maint = await airvanaService.listMaintenanceTasks();
+    setDueTasks(
+      maint.tasks.filter((t) => t.status === "overdue" || t.status === "due"),
+    );
+  }, []);
+
   const loadDashboard = useCallback(async () => {
     setError(null);
+    setRefreshingAqi(true);
     try {
-      const [aqi, maint] = await Promise.all([
-        airvanaService.getLatestAqi(),
-        airvanaService.listMaintenanceTasks(),
-      ]);
+      const aqi = await airvanaService
+        .refreshAqi(true)
+        .catch(() => airvanaService.getLatestAqi());
       setAqiOverview(aqi);
-      setDueTasks(
-        maint.tasks.filter((t) => t.status === "overdue" || t.status === "due"),
-      );
+      await loadDueTasks();
       void loadMaskAdvice();
-
-      if (aqi.configured && !aqi.snapshot) {
-        setRefreshingAqi(true);
-        try {
-          const fresh = await airvanaService.refreshAqi(false);
-          setAqiOverview(fresh);
-          void loadMaskAdvice();
-        } catch {
-          // Handled cleanly via AQI card state
-        } finally {
-          setRefreshingAqi(false);
-        }
-      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -145,9 +137,10 @@ function DashboardContent() {
           : "Unable to load your home overview. Please try again.",
       );
     } finally {
+      setRefreshingAqi(false);
       setLoading(false);
     }
-  }, [loadMaskAdvice]);
+  }, [loadDueTasks, loadMaskAdvice]);
 
   useEffect(() => {
     void loadDashboard();
@@ -489,18 +482,32 @@ function DashboardContent() {
                   </div>
                 ) : (
                   <p className="mt-3 text-sm text-slate-500">
-                    Click Refresh to load hourly forecast windows for your city.
+                    Forecast windows for your city appear when a reading is available.
                   </p>
                 )}
               </div>
             </div>
           ) : (
             <p className="mt-4 text-sm text-slate-500">
-              No reading saved yet. Click Refresh to fetch current outdoor air
-              quality and weather for {aqiOverview.location}.
+              No reading saved yet. Opening the dashboard fetches current outdoor
+              air quality and weather for {aqiOverview.location}.
             </p>
           )}
         </div>
+      )}
+
+      {aqiOverview?.configured && (
+        <IndoorPlantGuide
+          onTaskAdded={() =>
+            loadDueTasks().catch((err) =>
+              setError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not refresh wellness reminders.",
+              ),
+            )
+          }
+        />
       )}
 
       <div className="rounded-3xl bg-white p-6 ring-1 ring-slate-200">
@@ -512,15 +519,6 @@ function DashboardContent() {
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {aqiOverview?.configured && (
-              <Link
-                href="/wellness#indoor-plants"
-                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-emerald-700 hover:underline"
-              >
-                <Leaf className="h-3.5 w-3.5" />
-                Ask about plants
-              </Link>
-            )}
             <Link
               href="/wellness"
               className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline"

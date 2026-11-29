@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -20,32 +21,35 @@ from app.routers import (
     protected_router,
     rooms_router,
 )
-from app.seed import ensure_demo_data
-
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Initialize database schema and run lightweight maintenance polling loop."""
+    """Validate deployment settings and run maintenance polling on long-lived hosts."""
     settings = get_settings()
-    logger.info("Database: %s", settings.resolved_database_url)
+    settings.validate_deployment_settings()
+    logger.info("Database: %s", settings.database_summary)
     logger.info(
         "Gemini configured: %s (model %s)",
         bool((settings.GEMINI_API_KEY or "").strip()),
         settings.GEMINI_MODEL,
     )
-    ensure_demo_data()
-    poll_task = asyncio.create_task(maintenance_polling_loop())
+    poll_task = None
+    if settings.ENABLE_BACKGROUND_POLLING and os.getenv("VERCEL") != "1":
+        poll_task = asyncio.create_task(maintenance_polling_loop())
+    else:
+        logger.info("Background maintenance polling disabled")
     try:
         yield
     finally:
-        poll_task.cancel()
-        try:
-            await poll_task
-        except asyncio.CancelledError:
-            pass
+        if poll_task is not None:
+            poll_task.cancel()
+            try:
+                await poll_task
+            except asyncio.CancelledError:
+                pass
 
 
 def create_app() -> FastAPI:

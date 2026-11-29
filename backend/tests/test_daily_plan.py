@@ -143,7 +143,8 @@ def test_generate_and_cache_today_plan_with_fallback():
         first = generated.json()
         assert first["plan_date"] == plan_date
         assert first["provider"] == "fallback"
-        assert "GEMINI_API_KEY" in first["notice"]
+        assert "standard plan" in first["notice"]
+        assert "GEMINI_API_KEY" not in first["notice"]
         assert first["stale_notice"] is not None
         assert len(first["recommendations"]) >= 1
 
@@ -262,12 +263,13 @@ def test_gemini_plan_is_validated_before_return():
         ), patch(
             "app.services.daily_plan_service.requests.post",
             return_value=FakeResponse(invalid),
-        ):
+        ) as post:
             res = client.post("/api/plans/generate", headers=headers, json={})
         assert res.status_code == 200
         body = res.json()
         assert body["provider"] == "fallback"
         assert "unavailable" in body["notice"]
+        assert post.call_count == 1
 
 
 def test_valid_gemini_plan_is_saved_and_returned():
@@ -303,6 +305,51 @@ def test_valid_gemini_plan_is_saved_and_returned():
         )
 
 
+def test_ungrounded_gemini_plan_is_retried_with_correction():
+    ungrounded = _gemini_payload(
+        {
+            "category": "outdoor_activity",
+            "priority": "high",
+            "action": "AQI is 75 today, so keep plans unchanged.",
+            "reason": "Based on the saved reading.",
+            "source": "live_aqi",
+        }
+    )
+    corrected = _gemini_payload(
+        {
+            "category": "household_routine",
+            "priority": "low",
+            "action": "Check the saved reading before going outside.",
+            "reason": "Routine guidance only.",
+            "source": "estimate",
+        },
+        summary="Corrected plan.",
+    )
+    with TestClient(app) as client:
+        headers = _auth_headers(client, "plan-retry@example.com")
+        _setup_household(client, headers)
+        with patch(
+            "app.services.daily_plan_service.get_settings",
+            return_value=_settings("test-key"),
+        ), patch(
+            "app.services.daily_plan_service.requests.post",
+            side_effect=[FakeResponse(ungrounded), FakeResponse(corrected)],
+        ) as post:
+            res = client.post("/api/plans/generate", headers=headers, json={})
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["provider"] == "gemini"
+    assert body["notice"] is None
+    assert body["summary"] == "Corrected plan."
+    assert post.call_count == 2
+    retry_prompt = post.call_args_list[1].kwargs["json"]["contents"][0]["parts"][0][
+        "text"
+    ]
+    assert "unsupported aqi value 75" in retry_prompt
+    assert "context.outdoor.aqi" in retry_prompt
+
+
 def test_invented_aqi_value_is_not_grounded_by_household_size():
     payload = _gemini_payload(
         {
@@ -327,13 +374,14 @@ def test_invented_aqi_value_is_not_grounded_by_household_size():
             return_value=_settings("test-key"),
         ), patch(
             "app.services.daily_plan_service.requests.post",
-            return_value=FakeResponse(payload),
-        ):
+            side_effect=[FakeResponse(payload), FakeResponse(payload)],
+        ) as post:
             res = client.post("/api/plans/generate", headers=headers, json={})
         assert res.status_code == 200
         body = res.json()
         assert body["provider"] == "fallback"
         assert "unavailable" in body["notice"]
+        assert post.call_count == 2
 
 
 def test_forecast_window_does_not_ground_a_current_aqi_claim():
@@ -489,13 +537,14 @@ def test_gemini_failure_falls_back_without_breaking_the_request():
         ), patch(
             "app.services.daily_plan_service.requests.post",
             side_effect=RuntimeError("network down"),
-        ):
+        ) as post:
             res = client.post("/api/plans/generate", headers=headers, json={})
         assert res.status_code == 200
         body = res.json()
         assert body["provider"] == "fallback"
         assert "unavailable" in body["notice"]
         assert len(body["recommendations"]) >= 1
+        assert post.call_count == 1
 
 
 def _grounding_context(

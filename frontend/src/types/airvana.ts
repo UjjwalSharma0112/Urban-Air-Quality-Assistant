@@ -157,10 +157,18 @@ export interface MaintenanceSuggestionResponse {
   notice: string | null;
 }
 
+export interface PlantTaskSuggestion {
+  task_type: string;
+  title: string;
+  interval_days: number;
+  notes: string;
+}
+
 export interface PlantSuggestionResponse {
   answer: string;
   provider: "gemini" | "fallback";
   notice: string | null;
+  task_suggestion: PlantTaskSuggestion | null;
 }
 
 export interface MaintenanceTask {

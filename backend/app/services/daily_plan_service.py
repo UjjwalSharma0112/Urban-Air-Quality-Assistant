@@ -412,8 +412,10 @@ def _fallback_plan(context: Dict[str, Any]) -> DailyPlanContent:
     )
 
 
-def _build_prompt(context: Dict[str, Any]) -> str:
-    return (
+def _build_prompt(
+    context: Dict[str, Any], correction: Optional[str] = None
+) -> str:
+    prompt = (
         "Turn this compact household context into a short, prioritized daily action plan. "
         "Return ONLY a JSON object shaped as "
         '{"summary": str, "recommendations": [{"category": str, "priority": str, '
@@ -427,6 +429,18 @@ def _build_prompt(context: Dict[str, Any]) -> str:
         "Keep actions and reasons short, plain, and in the household's saved language when one is provided.\n"
         f"Context: {json.dumps(context, ensure_ascii=False, default=str)}\n"
     )
+    if correction:
+        prompt += (
+            "\nYour previous answer was rejected: "
+            + correction
+            + ". Correct it now using only facts and values present in the context.\n"
+        )
+        if "aqi" in correction.lower():
+            prompt += (
+                "Use only the integer in context.outdoor.aqi for any AQI value; "
+                "do not present forecast AQI numbers as the current reading.\n"
+            )
+    return prompt
 
 
 def _normalize_number(raw: str) -> str:
@@ -682,7 +696,9 @@ def _validate_grounding(
         raise ValueError("Ungrounded Gemini output: " + "; ".join(unique))
 
 
-def _call_gemini(context: Dict[str, Any]) -> DailyPlanContent:
+def _request_gemini_plan(
+    context: Dict[str, Any], correction: Optional[str] = None
+) -> DailyPlanContent:
     settings = get_settings()
     api_key = (settings.GEMINI_API_KEY or "").strip().strip('"').strip("'")
     model = (settings.GEMINI_MODEL or "").strip().strip('"').strip("'")
@@ -693,7 +709,10 @@ def _call_gemini(context: Dict[str, Any]) -> DailyPlanContent:
             headers={"x-goog-api-key": api_key},
             json={
                 "contents": [
-                    {"role": "user", "parts": [{"text": _build_prompt(context)}]}
+                    {
+                        "role": "user",
+                        "parts": [{"text": _build_prompt(context, correction)}],
+                    }
                 ],
                 "generationConfig": {"responseMimeType": "application/json"},
             },
@@ -738,6 +757,19 @@ def _call_gemini(context: Dict[str, Any]) -> DailyPlanContent:
     )
     _validate_grounding(trimmed, context)
     return trimmed
+
+
+def _call_gemini(context: Dict[str, Any]) -> DailyPlanContent:
+    try:
+        return _request_gemini_plan(context)
+    except ValueError as exc:
+        message = str(exc)
+        if "Ungrounded Gemini output" not in message:
+            raise
+        logger.warning(
+            f"Gemini output failed grounding; retrying with correction: {message[:200]}"
+        )
+        return _request_gemini_plan(context, correction=message)
 
 
 def get_cached_plan(
@@ -789,13 +821,10 @@ def generate_daily_plan(
             logger.info("Gemini daily‑plan generation succeeded")
         except Exception:
             logger.exception("Gemini daily-plan generation failed")
-            notice = "Gemini is unavailable right now; showing a rule-based plan."
+            notice = "Smart planning is unavailable right now; showing a standard plan."
     else:
         logger.info("Gemini API key not set; showing rule‑based plan")
-        notice = (
-            "Add GEMINI_API_KEY in backend/.env to use Gemini; "
-            "showing a rule-based plan."
-        )
+        notice = "Smart planning is not set up; showing a standard plan."
 
     if content is None:
         content = _fallback_plan(context)

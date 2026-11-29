@@ -174,7 +174,7 @@ export function DailyPlanCard({
                   Today&apos;s focus
                 </p>
                 <span className="rounded-full bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200">
-                  {plan.provider === "gemini" ? "Gemini assisted" : "Rule-based"}
+                  {plan.provider === "gemini" ? "Smart plan" : "Standard plan"}
                 </span>
               </div>
               <p className="mt-2 text-sm leading-relaxed text-slate-800">

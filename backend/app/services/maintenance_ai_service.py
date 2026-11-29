@@ -410,7 +410,7 @@ def suggest_maintenance_tasks(
     settings = get_settings()
     notice: Optional[str] = None
     no_usable_notice = (
-        "Gemini returned no usable suggestions; showing built-in suggestions."
+        "Smart suggestions are unavailable right now; showing standard suggestions."
     )
     if settings.GEMINI_API_KEY.strip():
         logger.info("Attempting Gemini maintenance‑suggestion generation")
@@ -443,13 +443,10 @@ def suggest_maintenance_tasks(
             notice = no_usable_notice
         except Exception:
             logger.exception("Gemini maintenance suggestion generation failed")
-            notice = "Gemini is unavailable right now; showing built-in suggestions."
+            notice = "Smart suggestions are unavailable right now; showing standard suggestions."
     else:
         logger.info("Gemini API key not set; showing built‑in suggestions")
-        notice = (
-            "Add GEMINI_API_KEY in backend/.env to use Gemini; "
-            "showing built-in suggestions."
-        )
+        notice = "Smart suggestions are not set up; showing standard suggestions."
 
     return MaintenanceSuggestionResponse(
         suggestions=_fallback_suggestions(text, rooms, devices),

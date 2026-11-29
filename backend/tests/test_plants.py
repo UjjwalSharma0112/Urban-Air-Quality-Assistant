@@ -99,9 +99,46 @@ def test_plant_fallback_without_gemini_key():
         assert res.status_code == 200
         body = res.json()
         assert body["provider"] == "fallback"
-        assert "GEMINI_API_KEY" in body["notice"]
+        assert "general plant guidance" in body["notice"]
+        assert "GEMINI_API_KEY" not in body["notice"]
         assert "bright indirect light" in body["answer"]
         assert "Bedroom" in body["answer"]
+        task = body["task_suggestion"]
+        assert task["task_type"] == "plant_care"
+        assert task["interval_days"] == 7
+        assert "Which plant suits" in task["title"]
+        assert "bright indirect light" in task["notes"]
+
+
+def test_plant_task_suggestion_can_be_added_as_wellness_task():
+    with TestClient(app) as client:
+        headers = _auth_headers(client)
+        _setup_household(client, headers)
+        res = client.post(
+            "/api/plants/suggest",
+            headers=headers,
+            json={"question": "How often should I water a pothos?"},
+        )
+        assert res.status_code == 200
+        suggestion = res.json()["task_suggestion"]
+
+        created = client.post(
+            "/api/maintenance", headers=headers, json=suggestion
+        )
+        assert created.status_code == 201
+        task = created.json()
+        assert task["task_type"] == "plant_care"
+        assert task["interval_days"] == 7
+        assert task["title"] == suggestion["title"]
+        assert task["notes"] == suggestion["notes"]
+
+        defaults = client.get("/api/maintenance/defaults", headers=headers)
+        assert defaults.status_code == 200
+        assert any(
+            item["task_type"] == "plant_care"
+            and item["default_interval_days"] == 7
+            for item in defaults.json()
+        )
 
 
 def test_gemini_plant_answer_is_returned_when_grounded():
@@ -129,6 +166,11 @@ def test_gemini_plant_answer_is_returned_when_grounded():
         assert body["provider"] == "gemini"
         assert body["notice"] is None
         assert body["answer"] == answer
+        task = body["task_suggestion"]
+        assert task["task_type"] == "plant_care"
+        assert task["interval_days"] == 7
+        assert "Which plant suits" in task["title"]
+        assert answer in task["notes"]
         prompt = post.call_args.kwargs["json"]["contents"][0]["parts"][0]["text"]
         assert "Which plant suits a low-light bedroom?" in prompt
         assert "Bedroom" in prompt

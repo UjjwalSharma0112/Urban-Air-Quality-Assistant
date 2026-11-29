@@ -8,7 +8,7 @@ import requests
 from app.core.config import get_settings
 from app.models.aqi import AqiSnapshot
 from app.models.household import Device, Household, Room
-from app.schemas.plants import PlantSuggestionResponse
+from app.schemas.plants import PlantSuggestionResponse, PlantTaskSuggestion
 from app.services.daily_plan_service import DEVICE_TERMS, ROOM_TERMS
 
 logger = logging.getLogger(__name__)
@@ -195,6 +195,18 @@ def _fallback_answer(context: Dict[str, Any]) -> str:
     return " ".join(tips)
 
 
+def _task_suggestion(question: str, answer: str) -> PlantTaskSuggestion:
+    trimmed = re.sub(r"\s+", " ", question).strip()
+    short_question = trimmed if len(trimmed) <= 80 else f"{trimmed[:77]}..."
+    notes = f"Question: {trimmed}\nGuidance: {answer}"
+    return PlantTaskSuggestion(
+        task_type="plant_care",
+        title=f"Plant care: {short_question}"[:160],
+        interval_days=7,
+        notes=notes[:500],
+    )
+
+
 def suggest_plant_care(
     question: str,
     household: Optional[Household],
@@ -209,17 +221,22 @@ def suggest_plant_care(
         try:
             answer = _call_gemini(question, context)
             logger.info("Gemini plant guidance generation succeeded")
-            return PlantSuggestionResponse(answer=answer, provider="gemini")
+            return PlantSuggestionResponse(
+                answer=answer,
+                provider="gemini",
+                task_suggestion=_task_suggestion(question, answer),
+            )
         except Exception:
             logger.exception("Gemini plant guidance generation failed")
-            notice = "Gemini is unavailable right now; showing general plant guidance."
+            notice = "Smart answers are unavailable right now; showing general plant guidance."
     else:
         logger.info("Gemini API key not set; showing general plant guidance")
-        notice = (
-            "Add GEMINI_API_KEY in backend/.env to use Gemini; "
-            "showing general plant guidance."
-        )
+        notice = "Smart answers are not set up; showing general plant guidance."
 
+    answer = _fallback_answer(context)
     return PlantSuggestionResponse(
-        answer=_fallback_answer(context), provider="fallback", notice=notice
+        answer=answer,
+        provider="fallback",
+        notice=notice,
+        task_suggestion=_task_suggestion(question, answer),
     )

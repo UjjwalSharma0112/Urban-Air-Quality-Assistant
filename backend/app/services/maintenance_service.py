@@ -68,6 +68,12 @@ TASK_DEFAULTS: Dict[str, MaintenanceDefaultItem] = {
         default_interval_days=7,
         guidance="Clean tank regularly and replace standing water to prevent microbial growth.",
     ),
+    "plant_care": MaintenanceDefaultItem(
+        task_type="plant_care",
+        label="Plant care check-in",
+        default_interval_days=7,
+        guidance="Quick light, soil, and watering check; adjust the interval to each plant.",
+    ),
 }
 
 

@@ -105,7 +105,8 @@ def test_fallback_suggestions_from_plain_language():
         assert res.status_code == 200
         body = res.json()
         assert body["provider"] == "fallback"
-        assert "GEMINI_API_KEY" in body["notice"]
+        assert "standard suggestions" in body["notice"]
+        assert "GEMINI_API_KEY" not in body["notice"]
         assert len(body["suggestions"]) == 2
 
         chimney = body["suggestions"][0]
@@ -204,7 +205,8 @@ def test_ungrounded_gemini_text_falls_back():
         assert res.status_code == 200
         body = res.json()
         assert body["provider"] == "fallback"
-        assert "no usable suggestions" in body["notice"]
+        assert "standard suggestions" in body["notice"]
+        assert "Gemini" not in body["notice"]
         assert all(
             item["reason"] != "From your note" for item in body["suggestions"]
         )
@@ -386,7 +388,8 @@ def test_empty_gemini_suggestions_fall_back_without_crashing():
         assert res.status_code == 200
         body = res.json()
         assert body["provider"] == "fallback"
-        assert "no usable suggestions" in body["notice"]
+        assert "standard suggestions" in body["notice"]
+        assert "Gemini" not in body["notice"]
         assert len(body["suggestions"]) >= 1
 
 

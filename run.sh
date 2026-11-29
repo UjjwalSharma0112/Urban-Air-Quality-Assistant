@@ -176,6 +176,18 @@ kill_project_service_processes() {
 $root = $env:AIRVANA_ROOT
 $frontendRoot = "$root\frontend"
 $procs = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue
+$portPids = @()
+$backendPortPids = @()
+foreach ($line in (netstat -ano 2>$null)) {
+  if ($line -match "LISTENING" -and ($line -match ":8000\s" -or $line -match ":3000\s")) {
+    $parts = $line.Trim() -split "\s+"
+    if ($parts.Count -gt 0) {
+      $ownerPid = [int]$parts[-1]
+      $portPids += $ownerPid
+      if ($line -match ":8000\s") { $backendPortPids += $ownerPid }
+    }
+  }
+}
 $targets = @()
 foreach ($p in $procs) {
   $c = [string]$p.CommandLine
@@ -183,15 +195,10 @@ foreach ($p in $procs) {
   $isNode = [string]$p.Name -eq "node.exe"
   $isPython = [string]$p.Name -eq "python.exe"
   $frontend = $isNode -and $c.Contains($frontendRoot) -and ($c.Contains("next\dist\bin\next") -or $c.Contains("next\dist\server\lib\start-server.js"))
-  $backend = $isPython -and $c.Contains("uvicorn app.main:app")
+  $spawnParent = ""
+  if ($isPython -and $c -match "multiprocessing\.spawn" -and $c -match "spawn_main" -and $c -match "parent_pid=(\d+)") { $spawnParent = $Matches[1] }
+  $backend = $isPython -and ($c.Contains("uvicorn app.main:app") -or ($spawnParent -and ($backendPortPids -contains [int]$spawnParent)))
   if ($frontend -or $backend) { $targets += $p.ProcessId }
-}
-$portPids = @()
-foreach ($line in (netstat -ano 2>$null)) {
-  if ($line -match "LISTENING" -and ($line -match ":8000\s" -or $line -match ":3000\s")) {
-    $parts = $line.Trim() -split "\s+"
-    if ($parts.Count -gt 0) { $portPids += $parts[-1] }
-  }
 }
 foreach ($ownerPid in ($portPids | Select-Object -Unique)) {
   $p = Get-CimInstance Win32_Process -Filter "ProcessId=$ownerPid" -ErrorAction SilentlyContinue

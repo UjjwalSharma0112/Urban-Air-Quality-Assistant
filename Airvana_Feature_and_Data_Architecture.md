@@ -1,5 +1,7 @@
 # Airvana — Feature List, Data Storage & Daily Intelligence Design
 
+> Original challenge brief. The implemented app is described in `README.md`; photo room scans and the earlier polling design are not part of the current build.
+
 ## 1. Product concept
 
 **Airvana** is a personal and family air-quality assistant. It combines:
