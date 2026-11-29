@@ -27,16 +27,3 @@ export interface SignupPayload {
 export interface GoogleAuthPayload {
   credential: string;
 }
-
-export interface ProtectedOverview {
-  authenticated: boolean;
-  user: User;
-  household_configured?: boolean;
-  overdue_maintenance_count?: number;
-  due_maintenance_count?: number;
-  modules: Array<{
-    key: string;
-    label: string;
-    status: string;
-  }>;
-}

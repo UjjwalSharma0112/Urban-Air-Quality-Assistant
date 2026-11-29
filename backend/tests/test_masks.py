@@ -1,8 +1,6 @@
 import os
 from datetime import datetime, timezone
 
-import pytest
-
 os.environ["DATABASE_URL"] = "sqlite:///./data/test_airvana.db"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-for-pytest-only-123456"
 os.environ["GOOGLE_CLIENT_ID"] = "test-google-client-id.apps.googleusercontent.com"

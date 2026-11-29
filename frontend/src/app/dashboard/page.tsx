@@ -19,9 +19,7 @@ import {
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { DailyPlanCard } from "@/components/plans/DailyPlanCard";
 import { useAuth } from "@/context/AuthContext";
-import { authController } from "@/controllers/authController";
 import { airvanaService } from "@/services/airvanaService";
-import type { ProtectedOverview } from "@/types/auth";
 import type {
   AqiOverview,
   AqiStandard,
@@ -78,7 +76,6 @@ function maskQuickRecommendation(advice: MaskAdvice | null): string {
 
 function DashboardContent() {
   const { user } = useAuth();
-  const [overview, setOverview] = useState<ProtectedOverview | null>(null);
   const [aqiOverview, setAqiOverview] = useState<AqiOverview | null>(null);
   const [maskAdvice, setMaskAdvice] = useState<MaskAdvice | null>(null);
   const [dueTasks, setDueTasks] = useState<MaintenanceTask[]>([]);
@@ -119,12 +116,10 @@ function DashboardContent() {
   const loadDashboard = useCallback(async () => {
     setError(null);
     try {
-      const [ov, aqi, maint] = await Promise.all([
-        authController.fetchDashboardOverview(),
+      const [aqi, maint] = await Promise.all([
         airvanaService.getLatestAqi(),
         airvanaService.listMaintenanceTasks(),
       ]);
-      setOverview(ov);
       setAqiOverview(aqi);
       setDueTasks(
         maint.tasks.filter((t) => t.status === "overdue" || t.status === "due"),
@@ -201,8 +196,6 @@ function DashboardContent() {
       setDueTasks(
         maint.tasks.filter((t) => t.status === "overdue" || t.status === "due"),
       );
-      const ov = await authController.fetchDashboardOverview();
-      setOverview(ov);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not mark task complete.",

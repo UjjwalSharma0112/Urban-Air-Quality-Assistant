@@ -8,8 +8,6 @@ import { DailyPlanCard } from "@/components/plans/DailyPlanCard";
 import { airvanaService } from "@/services/airvanaService";
 import type { DailyPlan, DailyPlanToday } from "@/types/airvana";
 
-const STAGES = ["Saved context", "Generate", "Today's actions"] as const;
-
 function PlanContent() {
   const [result, setResult] = useState<DailyPlanToday | null>(null);
   const [plan, setPlan] = useState<DailyPlan | null>(null);
@@ -54,8 +52,6 @@ function PlanContent() {
       setGenerating(false);
     }
   };
-
-  const activeStage = plan ? 2 : 1;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-3 py-6 sm:px-6 sm:py-8">

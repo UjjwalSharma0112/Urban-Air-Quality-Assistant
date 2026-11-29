@@ -1,10 +1,5 @@
 import { authService } from "@/services/authService";
-import type {
-  AuthResponse,
-  LoginPayload,
-  ProtectedOverview,
-  SignupPayload,
-} from "@/types/auth";
+import type { AuthResponse, LoginPayload, SignupPayload } from "@/types/auth";
 
 export const authController = {
   async login(payload: LoginPayload): Promise<AuthResponse> {
@@ -44,9 +39,5 @@ export const authController = {
       // Clear local session even if backend cookie deletion fails
     }
     await authService.clearSessionCookie();
-  },
-
-  async fetchDashboardOverview(): Promise<ProtectedOverview> {
-    return authService.getProtectedOverview();
   },
 };

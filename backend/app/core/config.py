@@ -23,7 +23,6 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "Airvana API"
     APP_ENV: str = "development"
-    DEBUG: bool = False
 
     DATABASE_URL: str = _default_database_url()
 

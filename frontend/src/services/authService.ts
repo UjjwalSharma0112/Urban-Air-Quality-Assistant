@@ -3,7 +3,6 @@ import type {
   AuthResponse,
   GoogleAuthPayload,
   LoginPayload,
-  ProtectedOverview,
   SignupPayload,
   User,
 } from "@/types/auth";
@@ -34,14 +33,6 @@ export const authService = {
     return apiRequest<{ message: string }>("/api/auth/logout", {
       method: "POST",
     });
-  },
-
-  getMe(): Promise<User> {
-    return apiRequest<User>("/api/auth/me");
-  },
-
-  getProtectedOverview(): Promise<ProtectedOverview> {
-    return apiRequest<ProtectedOverview>("/api/protected/overview");
   },
 
   async clearSessionCookie(): Promise<void> {

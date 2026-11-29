@@ -6,8 +6,6 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { airvanaService } from "@/services/airvanaService";
 import type { MaskAdvice } from "@/types/airvana";
 
-const STAGES = ["Activity", "Recommendation", "Fit & limits"] as const;
-
 function MasksContent() {
   const [activity, setActivity] = useState<"commute" | "exercise" | "errands">(
     "commute"

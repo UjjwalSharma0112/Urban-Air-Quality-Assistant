@@ -70,4 +70,4 @@ npm run build
 
 ## Authentication
 
-Public routes are `/`, `/preview`, `/login`, and `/signup`. The submission entry is `/`; clicking **Test product** there signs into the seeded demo account and opens `/dashboard`. Account routes use cookie-only auth through the same-origin `/api/[...path]` proxy and are protected by middleware plus `ProtectedRoute`.
+Public routes are `/`, `/preview`, `/login`, and `/signup`; `/` is the submission entry with the **Test product** button. Account routes use cookie-only auth through the same-origin `/api/[...path]` proxy and are protected by middleware plus `ProtectedRoute`.

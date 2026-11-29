@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 import pytest
@@ -9,7 +9,7 @@ os.environ["DATABASE_URL"] = "sqlite:///./data/test_airvana.db"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-for-pytest-only-123456"
 os.environ["GOOGLE_CLIENT_ID"] = "test-google-client-id.apps.googleusercontent.com"
 
-from app.core.database import Base, SessionLocal, engine  # noqa: E402
+from app.core.database import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.aqi import AqiSnapshot  # noqa: E402
 from app.services.aqi_service import (  # noqa: E402
