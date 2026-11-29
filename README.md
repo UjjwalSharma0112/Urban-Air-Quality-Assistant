@@ -4,15 +4,31 @@ Airvana turns local outdoor air quality plus a family's saved rooms, routines, a
 
 ## Public submission links
 
-- `/` — public landing page with a **Test product** button that opens the demo account
+- `/` — public landing page with a **Test product** button that opens a sample-data session automatically, no credentials required
 - `/preview` — public read-only sample plan with no sign-in
 
-Use the deployed root URL as the submission link, for example `<DEPLOYED_URL>/`. Replace `<DEPLOYED_URL>` with the real deployment URL before submitting. Do not submit `/dashboard`, `/plan`, `/household`, `/wellness`, or `/masks` as the entry link; those are protected account features.
+- Live app: `https://air-quality-assistant-pi.vercel.app/`
+- Demo video: `https://youtu.be/Hh05AJ8PkS4`
+- Source: `https://github.com/UjjwalSharma0112/Urban-Air-Quality-Assistant`
+
+Use the live app root as the submission link. Opening any account page without a login automatically starts the public sample-data session, so evaluators are not blocked by authentication.
+
+## Problem statement coverage
+
+- Household onboarding: My Home saves city, family members, rooms, appliances, and maintenance intervals once and reuses them daily.
+- Outdoor air quality: the dashboard shows the cached AQI snapshot, weather, pollutant breakdown, AQI scale selection, and cleaner outdoor windows.
+- Maintenance calendar: Wellness tracks due and overdue tasks, supports AI-assisted task creation, and lets the user mark work complete.
+- Home air scan: Home Scan turns a room photo into structured observations with confidence flags; the photo is discarded and only reviewable details are saved.
+- Plant care: the indoor plant guide answers plant questions, tracks saved plants by room and next review, suggests suitable plants, and can add a care check-in to Wellness.
+- Daily intelligence: the personalized daily plan combines saved household context, current AQI, and maintenance status into practical actions.
+- Mask guidance: the mask guide turns current outdoor conditions into a short recommendation.
+- General AI help: Ask Airvana and Describe task provide grounded AI help without inventing rooms, devices, dates, or readings.
+- Privacy and fallbacks: the public **Test product** account uses sample data only, and built-in wording is used when Gemini is unavailable.
 
 ## How it works
 
 1. A household saves location, members, rooms, appliances, and maintenance intervals.
-2. Airvana stores an outdoor AQI snapshot and keeps older readings visible with a stale-data notice.
+2. Airvana stores an outdoor AQI snapshot and keeps older readings visible with a stale-data notice. Opening the dashboard reads the cache; the Refresh button requests fresh data.
 3. Airvana calculates AQI categories, due dates, and intervals from the saved household details.
 4. When available, Gemini suggests wording; every number, room, device, and date is checked against saved data. Built-in wording is used when Gemini is unavailable.
 5. The daily plan gives mask guidance, ventilation timing, indoor-air actions, and due maintenance with short explanations of impact.
@@ -31,9 +47,9 @@ bash run.sh
 - Backend: `http://localhost:8000`
 - API docs: `http://localhost:8000/docs`
 
-Demo account:
+Public demo access:
 
-Use the **Test product** button on `/`. The demo credentials are public sample data so the landing page can sign in without asking you to type them.
+The **Test product** button on `/` opens a public sample-data session automatically. Any protected page also starts that session when opened without a login, so evaluators can review the full app without credentials.
 
 Press `q` + Enter or Ctrl+C to stop both services.
 
@@ -92,7 +108,7 @@ Frontend Vercel environment variables:
 - `NEXT_PUBLIC_API_URL=https://<backend>.vercel.app`.
 - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` — optional and only when Google sign-in is configured.
 
-`VERCEL=1` is provided by Vercel automatically. On Vercel, the backend does not run background refresh jobs; opening the dashboard refreshes air quality instead. The database and demo account are created only by the manual seeding step above.
+`VERCEL=1` is provided by Vercel automatically. On Vercel, the backend does not run background refresh jobs; opening the dashboard reads the cached air-quality snapshot and the Refresh button requests fresh data. The database and demo account are created only by the manual seeding step above.
 
 ## Verification
 
@@ -103,10 +119,11 @@ cd backend
 
 ```bash
 cd frontend
+npm test
 npm run typecheck
 npm run build
 ```
 
 ## Authentication
 
-Public routes are `/`, `/preview`, `/login`, and `/signup`; `/` is the submission entry with the **Test product** button. Account routes use cookies and are protected before the page loads.
+Public routes are `/`, `/preview`, `/login`, and `/signup`; `/` is the submission entry with the **Test product** button. Account routes use cookies, and opening one without a session automatically starts the public sample-data session before the page loads.

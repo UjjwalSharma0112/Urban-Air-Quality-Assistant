@@ -528,11 +528,13 @@ function HouseholdContent() {
                         setLatitude(null);
                         setLongitude(null);
                       }}
+                      aria-label="City or location"
                       placeholder="e.g., Bengaluru, Delhi, London"
                       className={fieldClass}
                     />
                     <button
                       type="button"
+                      aria-label={searchingCities ? "Searching cities" : "Find city"}
                       onClick={() => void handleCitySearch()}
                       disabled={searchingCities || location.trim().length < 2}
                       className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
@@ -575,10 +577,11 @@ function HouseholdContent() {
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600">
+                    <label htmlFor="aqi-standard" className="block text-xs font-medium text-slate-600">
                       Air-quality scale
                     </label>
                     <select
+                      id="aqi-standard"
                       value={aqiStandard}
                       onChange={(e) =>
                         setAqiStandard(e.target.value as AqiStandard)
@@ -590,10 +593,11 @@ function HouseholdContent() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600">
+                    <label htmlFor="household-size" className="block text-xs font-medium text-slate-600">
                       Household size
                     </label>
                     <input
+                      id="household-size"
                       type="number"
                       min={1}
                       max={30}
@@ -605,10 +609,11 @@ function HouseholdContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600">
+                    <label htmlFor="outdoor-hours" className="block text-xs font-medium text-slate-600">
                       Daily outdoor hours
                     </label>
                     <input
+                      id="outdoor-hours"
                       type="number"
                       min={0}
                       max={24}
@@ -621,10 +626,11 @@ function HouseholdContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600">
+                    <label htmlFor="improvement-budget" className="block text-xs font-medium text-slate-600">
                       Improvement budget
                     </label>
                     <select
+                      id="improvement-budget"
                       value={budget}
                       onChange={(e) => setBudget(e.target.value)}
                       className={`${fieldClass} mt-1`}
@@ -731,10 +737,12 @@ function HouseholdContent() {
                     required
                     value={memberName}
                     onChange={(e) => setMemberName(e.target.value)}
+                    aria-label="Member name or label"
                     placeholder="Name or label"
                     className={fieldClass}
                   />
                   <select
+                    aria-label="Member age group"
                     value={memberAgeGroup}
                     onChange={(e) =>
                       setMemberAgeGroup(e.target.value as AgeGroup)
@@ -751,6 +759,7 @@ function HouseholdContent() {
                     type="text"
                     value={memberActivities}
                     onChange={(e) => setMemberActivities(e.target.value)}
+                    aria-label="Member routines"
                     placeholder="Routines (commute, school, run)"
                     className={fieldClass}
                   />
@@ -758,6 +767,7 @@ function HouseholdContent() {
                     type="text"
                     value={memberWindow}
                     onChange={(e) => setMemberWindow(e.target.value)}
+                    aria-label="Outdoor time window"
                     placeholder="Outdoor time (e.g., 7–8 AM)"
                     className={fieldClass}
                   />
@@ -766,6 +776,7 @@ function HouseholdContent() {
                   type="text"
                   value={memberNotes}
                   onChange={(e) => setMemberNotes(e.target.value)}
+                  aria-label="Optional notes or sensitivities"
                   placeholder="Optional notes or sensitivities"
                   className={fieldClass}
                 />
@@ -852,10 +863,12 @@ function HouseholdContent() {
                     required
                     value={roomName}
                     onChange={(e) => setRoomName(e.target.value)}
+                    aria-label="Room name"
                     placeholder="Room name"
                     className={fieldClass}
                   />
                   <select
+                    aria-label="Room type"
                     value={roomType}
                     onChange={(e) => setRoomType(e.target.value)}
                     className={fieldClass}
@@ -869,6 +882,7 @@ function HouseholdContent() {
                   </select>
                 </div>
                 <select
+                  aria-label="Window direction"
                   value={windowDirection}
                   onChange={(e) =>
                     setWindowDirection(e.target.value as WindowDirection)
@@ -978,6 +992,7 @@ function HouseholdContent() {
               <form onSubmit={handleAddDevice} className="mt-3 grid gap-3">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <select
+                    aria-label="Appliance type"
                     value={deviceType}
                     onChange={(e) => setDeviceType(e.target.value as DeviceType)}
                     className={fieldClass}
@@ -989,6 +1004,7 @@ function HouseholdContent() {
                     <option value="humidifier">Humidifier</option>
                   </select>
                   <select
+                    aria-label="Appliance room"
                     value={deviceRoomId}
                     onChange={(e) => setDeviceRoomId(e.target.value)}
                     className={fieldClass}
@@ -1004,6 +1020,7 @@ function HouseholdContent() {
                     type="text"
                     value={deviceBrandModel}
                     onChange={(e) => setDeviceBrandModel(e.target.value)}
+                    aria-label="Appliance brand and model"
                     placeholder="Brand & model (optional)"
                     className={fieldClass}
                   />
@@ -1013,6 +1030,7 @@ function HouseholdContent() {
                     max={1095}
                     value={deviceIntervalDays}
                     onChange={(e) => setDeviceIntervalDays(e.target.value)}
+                    aria-label="Filter or cleaning interval in days"
                     placeholder="Filter/clean days (optional)"
                     className={fieldClass}
                   />

@@ -9,6 +9,7 @@ import type {
   Device,
   DeviceType,
   FamilyMember,
+  HomeScan,
   Household,
   HouseholdPreferences,
   MaintenanceDefaultItem,
@@ -18,6 +19,7 @@ import type {
   MaintenanceTask,
   MaskAdvice,
   OnboardingBundle,
+  PlantRecord,
   PlantSuggestionResponse,
   Room,
   WindowDirection,
@@ -120,6 +122,65 @@ export const airvanaService = {
 
   deleteDevice(deviceId: string): Promise<void> {
     return apiRequest<void>(`/api/rooms/devices/${deviceId}`, {
+      method: "DELETE",
+    });
+  },
+
+  analyzeHomeScan(file: File, roomHint?: string): Promise<HomeScan> {
+    const body = new FormData();
+    body.append("file", file);
+    if (roomHint?.trim()) {
+      body.append("room_hint", roomHint.trim());
+    }
+    return apiRequest<HomeScan>("/api/home-scan/analyze", {
+      method: "POST",
+      body,
+    });
+  },
+
+  listHomeScans(): Promise<HomeScan[]> {
+    return apiRequest<HomeScan[]>("/api/home-scan");
+  },
+
+  listPlantRecords(): Promise<PlantRecord[]> {
+    return apiRequest<PlantRecord[]>("/api/plants/records");
+  },
+
+  createPlantRecord(payload: {
+    room_id?: string | null;
+    name: string;
+    species?: string | null;
+    light_level: "low" | "indirect" | "bright";
+    last_watered?: string | null;
+    next_review?: string | null;
+    notes?: string | null;
+  }): Promise<PlantRecord> {
+    return apiRequest<PlantRecord>("/api/plants/records", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updatePlantRecord(
+    recordId: string,
+    payload: {
+      room_id?: string | null;
+      name?: string;
+      species?: string | null;
+      light_level?: "low" | "indirect" | "bright";
+      last_watered?: string | null;
+      next_review?: string | null;
+      notes?: string | null;
+    }
+  ): Promise<PlantRecord> {
+    return apiRequest<PlantRecord>(`/api/plants/records/${recordId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deletePlantRecord(recordId: string): Promise<void> {
+    return apiRequest<void>(`/api/plants/records/${recordId}`, {
       method: "DELETE",
     });
   },

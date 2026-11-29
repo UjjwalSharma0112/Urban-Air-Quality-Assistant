@@ -7,6 +7,7 @@ import {
   LogOut,
   LayoutDashboard,
   CalendarDays,
+  Camera,
   Home,
   Wrench,
   Shield,
@@ -16,6 +17,7 @@ import { useAuth } from "@/context/AuthContext";
 const NAV_LINKS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/plan", label: "Daily Plan", icon: CalendarDays },
+  { href: "/home-scan", label: "Home Scan", icon: Camera },
   { href: "/masks", label: "Mask Guide", icon: Shield },
   { href: "/wellness", label: "Wellness", icon: Wrench },
   { href: "/household", label: "My Home", icon: Home },

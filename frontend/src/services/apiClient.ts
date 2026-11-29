@@ -29,7 +29,11 @@ export async function apiRequest<T>(
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
 
   const requestHeaders = new Headers(headers);
-  if (!requestHeaders.has("Content-Type") && rest.body) {
+  if (
+    !requestHeaders.has("Content-Type") &&
+    rest.body &&
+    !(rest.body instanceof FormData)
+  ) {
     requestHeaders.set("Content-Type", "application/json");
   }
 

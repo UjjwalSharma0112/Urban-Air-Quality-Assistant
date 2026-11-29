@@ -11,3 +11,8 @@
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
+
+:where(a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid #059669;
+  outline-offset: 2px;
+}

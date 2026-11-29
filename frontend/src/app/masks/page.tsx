@@ -66,6 +66,7 @@ function MasksContent() {
               <button
                 key={key}
                 type="button"
+                aria-pressed={activity === key}
                 onClick={() => setActivity(key)}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                   activity === key
@@ -91,13 +92,19 @@ function MasksContent() {
       </section>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
           {error}
         </div>
       )}
 
       {loading && (
-        <p className="text-sm text-slate-500">Loading mask guidance...</p>
+        <p role="status" aria-live="polite" className="text-sm text-slate-500">
+          Loading mask guidance...
+        </p>
       )}
 
       {advice && (

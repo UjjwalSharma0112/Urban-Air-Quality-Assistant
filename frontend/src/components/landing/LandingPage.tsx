@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import * as React from "react";
 import {
   Activity,
@@ -15,8 +14,6 @@ import {
   Wind,
   Wrench,
 } from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
-import { DEMO_ACCOUNT } from "@/lib/demoAccount";
 import { CountUp } from "./CountUp";
 import { MagneticLink } from "./MagneticLink";
 import { Reveal } from "./Reveal";
@@ -57,30 +54,14 @@ const STATS = [
 ] as const;
 
 export function LandingPage() {
-  const { login } = useAuth();
-  const router = useRouter();
   const [demoLoading, setDemoLoading] = React.useState(false);
-  const [demoError, setDemoError] = React.useState<string | null>(null);
   const demoInFlight = React.useRef(false);
 
-  async function handleDemoLogin() {
+  function handleDemoLogin() {
     if (demoInFlight.current) return;
     demoInFlight.current = true;
-    setDemoError(null);
     setDemoLoading(true);
-    try {
-      await login(DEMO_ACCOUNT);
-      router.push("/dashboard");
-      router.refresh();
-    } catch (err) {
-      setDemoError(
-        err instanceof Error
-          ? err.message
-          : "Unable to open the demo account. Please try again."
-      );
-      setDemoLoading(false);
-      demoInFlight.current = false;
-    }
+    window.location.assign("/api/demo-session?redirect=/dashboard");
   }
 
   return (
@@ -145,12 +126,6 @@ export function LandingPage() {
                   Public preview →
                 </Link>
               </div>
-
-              {demoError && (
-                <p role="alert" className="mt-3 text-sm text-red-700">
-                  {demoError}
-                </p>
-              )}
 
               <p className="hero-rise mt-5 text-sm text-slate-500" style={rise(5)}>
                 Start with the rooms and routines you already know.
@@ -491,11 +466,6 @@ export function LandingPage() {
                   Create your household
                 </Link>
               </div>
-              {demoError && (
-                <p role="alert" className="mt-3 text-sm text-red-700">
-                  {demoError}
-                </p>
-              )}
             </div>
           </div>
         </Reveal>
