@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 const SESSION_COOKIE = "bw_access_token";
 const PROTECTED_PREFIXES = [
   "/dashboard",
-  "/home-scan",
   "/plan",
   "/household",
   "/wellness",
@@ -43,9 +42,9 @@ export function middleware(request: NextRequest) {
   );
 
   if (isProtectedRoute && !isAuthenticated) {
-    const demoUrl = new URL("/api/demo-session", request.url);
-    demoUrl.searchParams.set("redirect", `${pathname}${request.nextUrl.search}`);
-    const response = NextResponse.redirect(demoUrl);
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("redirect", pathname);
+    const response = NextResponse.redirect(loginUrl);
     if (token) {
       response.cookies.delete(SESSION_COOKIE);
     }
@@ -62,7 +61,6 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*",
-    "/home-scan/:path*",
     "/plan/:path*",
     "/household/:path*",
     "/wellness/:path*",

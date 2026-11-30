@@ -1,10 +1,10 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import text
 
 from app.core.database import DEMO_LOCK_KEY, SessionLocal, database_url, init_db
+from app.core.security import hash_password
 from app.models.aqi import AqiSnapshot
-from app.models.home import HomeScan, PlantRecord
 from app.models.household import Device, FamilyMember, Household, Room
 from app.models.maintenance import MaintenanceHistory, MaintenanceTask
 from app.models.user import User
@@ -12,6 +12,7 @@ from app.services.aqi_service import compute_aqi_from_pollutants
 from app.services.maintenance_service import compute_task_status
 
 DEMO_EMAIL = "demo@airvana.app"
+DEMO_PASSWORD = "Airvana123"
 
 
 def _utcnow() -> datetime:
@@ -43,12 +44,6 @@ def _delete_demo_user(db) -> None:
         db.query(MaintenanceTask).filter(
             MaintenanceTask.household_id.in_(household_ids)
         ).delete(synchronize_session=False)
-        db.query(PlantRecord).filter(
-            PlantRecord.household_id.in_(household_ids)
-        ).delete(synchronize_session=False)
-        db.query(HomeScan).filter(HomeScan.household_id.in_(household_ids)).delete(
-            synchronize_session=False
-        )
         db.query(Device).filter(Device.household_id.in_(household_ids)).delete(
             synchronize_session=False
         )
@@ -176,8 +171,8 @@ def seed_demo_data(existing_db=None) -> None:
         user = User(
             email=DEMO_EMAIL,
             full_name="Demo User",
-            password_hash=None,
-            auth_provider="demo",
+            password_hash=hash_password(DEMO_PASSWORD),
+            auth_provider="local",
         )
         db.add(user)
         db.flush()
@@ -335,59 +330,6 @@ def seed_demo_data(existing_db=None) -> None:
             db.add(device)
         db.flush()
 
-        db.add(
-            HomeScan(
-                household_id=household.id,
-                room_label="Bedroom",
-                source="fallback",
-                observations_json={
-                    "observations": [
-                        {
-                            "label": "Likely room type",
-                            "value": "bedroom",
-                            "confidence": 0.92,
-                        },
-                        {
-                            "label": "Window direction",
-                            "value": "east",
-                            "confidence": 0.84,
-                        },
-                        {
-                            "label": "Air purifier",
-                            "value": "visible",
-                            "confidence": 0.88,
-                        },
-                    ],
-                    "needs_confirmation": [],
-                },
-            )
-        )
-        db.add(
-            PlantRecord(
-                household_id=household.id,
-                room_id=bedroom.id,
-                name="Snake plant",
-                species="Dracaena trifasciata",
-                light_level="low",
-                last_watered=date.today() - timedelta(days=6),
-                next_review=date.today() + timedelta(days=1),
-                notes="Tolerates low light; check soil before watering.",
-            )
-        )
-        db.add(
-            PlantRecord(
-                household_id=household.id,
-                room_id=living_room.id,
-                name="Pothos",
-                species="Epipremnum aureum",
-                light_level="indirect",
-                last_watered=date.today() - timedelta(days=3),
-                next_review=date.today() + timedelta(days=4),
-                notes="Bright indirect light; trim trailing vines.",
-            )
-        )
-        db.flush()
-
         _add_aqi_snapshot(db, household, now)
 
         _add_task(
@@ -492,8 +434,8 @@ def seed_demo_data(existing_db=None) -> None:
 
         print("Demo data seeded (existing demo data reset).")
         print(
-            "  Added: household, 4 members, 4 rooms, 4 devices, 1 room scan, "
-            "2 plant records, 1 AQI snapshot, 7 maintenance tasks, 9 history entries"
+            "  Added: household, 4 members, 4 rooms, 4 devices, 1 AQI snapshot, "
+            "7 maintenance tasks, 9 history entries"
         )
     finally:
         if existing_db is None:

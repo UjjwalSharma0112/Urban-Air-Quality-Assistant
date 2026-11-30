@@ -19,7 +19,6 @@ PUBLIC_PATHS = {
     "/api/health",
     "/api/auth/signup",
     "/api/auth/login",
-    "/api/auth/demo-session",
     "/api/auth/google",
     "/api/auth/logout",
 }

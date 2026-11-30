@@ -89,37 +89,6 @@ export interface Device {
   updated_at: string;
 }
 
-export interface RoomObservation {
-  label: string;
-  value: string;
-  confidence: number;
-}
-
-export interface HomeScan {
-  id: string;
-  household_id: string;
-  room_label: string;
-  observations: RoomObservation[];
-  needs_confirmation: string[];
-  source: "gemini" | "fallback";
-  image_retained: boolean;
-  created_at: string;
-}
-
-export interface PlantRecord {
-  id: string;
-  household_id: string;
-  room_id: string | null;
-  name: string;
-  species: string | null;
-  light_level: "low" | "indirect" | "bright";
-  last_watered: string | null;
-  next_review: string | null;
-  notes: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface AqiSnapshot {
   id: string;
   household_id: string;

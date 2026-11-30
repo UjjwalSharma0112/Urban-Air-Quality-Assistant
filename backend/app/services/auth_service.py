@@ -77,23 +77,6 @@ class AuthService:
         return cls._build_auth_response(user)
 
     @classmethod
-    def demo_session(cls, db: Session) -> AuthResponse:
-        user = (
-            db.query(User)
-            .filter(
-                User.email == "demo@airvana.app",
-                User.is_active.is_(True),
-            )
-            .first()
-        )
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="The public demo is not available right now.",
-            )
-        return cls._build_auth_response(user)
-
-    @classmethod
     def google_auth(cls, db: Session, payload: GoogleAuthRequest) -> AuthResponse:
         try:
             id_info = verify_google_id_token(payload.credential)

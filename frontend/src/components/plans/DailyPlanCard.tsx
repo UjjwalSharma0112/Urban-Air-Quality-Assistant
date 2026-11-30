@@ -148,11 +148,7 @@ export function DailyPlanCard({
             </Link>
           </div>
         ) : loading ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="rounded-2xl bg-white p-5 text-sm text-slate-600 shadow-sm ring-1 ring-emerald-100"
-          >
+          <div className="rounded-2xl bg-white p-5 text-sm text-slate-600 shadow-sm ring-1 ring-emerald-100">
             Loading today&apos;s plan...
           </div>
         ) : !plan ? (

@@ -41,16 +41,6 @@ def login(
     return AuthController.login(payload, response, db)
 
 
-@router.get("/demo-session", response_model=AuthResponse, include_in_schema=False)
-@router.post("/demo-session", response_model=AuthResponse)
-def demo_session(
-    response: Response,
-    db: Session = Depends(get_db),
-):
-    """Issue a public sample-data session so evaluators do not need credentials."""
-    return AuthController.demo_session(response, db)
-
-
 @router.post("/google", response_model=AuthResponse)
 def google_auth(
     payload: GoogleAuthRequest,

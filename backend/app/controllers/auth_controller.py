@@ -53,16 +53,6 @@ class AuthController:
         return result
 
     @classmethod
-    def demo_session(
-        cls,
-        response: Response,
-        db: Session,
-    ) -> AuthResponse:
-        result = AuthService.demo_session(db)
-        cls._set_auth_cookie(response, result.access_token)
-        return result
-
-    @classmethod
     def google_auth(
         cls,
         payload: GoogleAuthRequest,

@@ -23,14 +23,7 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def init_db() -> None:
     """Create database tables if they do not exist."""
-    from app.models import (  # noqa: F401
-        aqi,
-        daily_plan,
-        home,
-        household,
-        maintenance,
-        user,
-    )
+    from app.models import aqi, daily_plan, household, maintenance, user  # noqa: F401
 
     if database_url.startswith("postgresql+psycopg://"):
         with engine.begin() as connection:

@@ -124,16 +124,12 @@ function DashboardContent() {
     setError(null);
     setRefreshingAqi(true);
     try {
-      const cached = await airvanaService.getLatestAqi();
-      const aqi =
-        cached.configured && !cached.snapshot
-          ? await airvanaService.refreshAqi(false)
-          : cached;
+      const aqi = await airvanaService
+        .refreshAqi(true)
+        .catch(() => airvanaService.getLatestAqi());
       setAqiOverview(aqi);
-      if (aqi.configured) {
-        await loadDueTasks();
-        void loadMaskAdvice();
-      }
+      await loadDueTasks();
+      void loadMaskAdvice();
     } catch (err) {
       setError(
         err instanceof Error
@@ -289,11 +285,7 @@ function DashboardContent() {
       </div>
 
       {error && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       )}
@@ -569,7 +561,6 @@ function DashboardContent() {
                 </div>
                 <button
                   type="button"
-                  aria-label={`Mark ${task.title} done`}
                   onClick={() => handleCompleteTask(task.id)}
                   className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
                 >

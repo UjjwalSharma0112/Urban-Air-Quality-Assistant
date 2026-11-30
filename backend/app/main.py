@@ -13,7 +13,6 @@ from app.routers import (
     aqi_router,
     auth_router,
     health_router,
-    home_scan_router,
     maintenance_router,
     masks_router,
     onboarding_router,
@@ -78,7 +77,6 @@ def create_app() -> FastAPI:
     app.include_router(protected_router)
     app.include_router(onboarding_router)
     app.include_router(rooms_router)
-    app.include_router(home_scan_router)
     app.include_router(aqi_router)
     app.include_router(maintenance_router)
     app.include_router(masks_router)

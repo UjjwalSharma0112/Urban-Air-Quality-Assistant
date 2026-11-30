@@ -315,8 +315,6 @@ def _build_snapshot_fields(
                 "category": slot_cat,
                 "pm2_5": slot_pollutants["PM2.5"],
                 "pm10": slot_pollutants["PM10"],
-                "no2": slot_pollutants["NO2"],
-                "o3": slot_pollutants["O3"],
             }
         )
 
@@ -449,12 +447,7 @@ def switch_aqi_standard(
         updated_forecast: List[Dict[str, Any]] = []
         for slot in latest.forecast_json:
             slot_aqi, slot_cat, _, _ = compute_aqi_from_pollutants(
-                {
-                    "PM2.5": slot.get("pm2_5"),
-                    "PM10": slot.get("pm10"),
-                    "NO2": slot.get("no2"),
-                    "O3": slot.get("o3"),
-                },
+                {"PM2.5": slot.get("pm2_5"), "PM10": slot.get("pm10")},
                 new_standard,
             )
             updated_forecast.append({**slot, "aqi": slot_aqi, "category": slot_cat})
