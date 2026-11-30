@@ -138,12 +138,6 @@ export function LandingPage() {
                   Get started
                   <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </MagneticLink>
-                <Link
-                  href="/preview"
-                  className="inline-flex items-center rounded-xl px-4 py-2.5 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50"
-                >
-                  Public preview →
-                </Link>
               </div>
 
               {demoError && (
@@ -312,15 +306,6 @@ export function LandingPage() {
                 A dashboard that explains the day, not just the number.
               </h2>
             </Reveal>
-            <Reveal delay={120}>
-              <Link
-                href="/preview"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
-              >
-                Open public preview
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Link>
-            </Reveal>
           </div>
 
           <div className="mt-10 grid gap-5 lg:grid-cols-12">
@@ -478,18 +463,12 @@ export function LandingPage() {
                   <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </button>
                 <MagneticLink
-                  href="/preview"
+                  href="/signup"
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
-                  View public preview
+                  Get started
                   <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </MagneticLink>
-                <Link
-                  href="/signup"
-                  className="rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-emerald-700"
-                >
-                  Create your household
-                </Link>
               </div>
               {demoError && (
                 <p role="alert" className="mt-3 text-sm text-red-700">
@@ -516,7 +495,6 @@ export function LandingPage() {
             </p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
-            <Link href="/preview" className="hover:text-emerald-700">Public preview</Link>
             <Link href="/signup" className="hover:text-emerald-700">Get started</Link>
             <Link href="/login" className="hover:text-emerald-700">Sign in</Link>
           </nav>
